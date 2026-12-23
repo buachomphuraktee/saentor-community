@@ -21,7 +21,7 @@ label{display:block;margin-top:15px;font-weight:bold}
 input,select,textarea{width:100%;padding:12px;margin-top:7px;border:1px solid #d9c8ed;border-radius:9px;font-size:16px;font-family:inherit}
 textarea{min-height:85px}
 button.action{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#7135a5;color:white;font-size:16px;cursor:pointer}
-button:disabled{opacity:.6}
+button:disabled{opacity:.6;cursor:not-allowed}
 .message{margin-top:15px;text-align:center;font-weight:bold;overflow-wrap:anywhere}
 .result{display:none;margin-top:20px;padding:18px;background:#f8f3ff;border:1px solid #d9c8ed;border-radius:12px}
 .result p{line-height:1.6;overflow-wrap:anywhere}
@@ -42,6 +42,17 @@ button:disabled{opacity:.6}
 .bar-bg{height:12px;background:#eee8f5;border-radius:20px;overflow:hidden}
 .bar-fill{height:100%;background:#9563c5;border-radius:20px;min-width:0}
 .report-updated{text-align:center;color:#777;font-size:13px;margin-top:15px}
+
+#imagePreview{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+#imagePreview img{width:100px;height:100px;object-fit:cover;border-radius:10px;border:1px solid #d9c8ed}
+.image-item{position:relative}
+.image-item button{position:absolute;top:4px;right:4px;width:25px;height:25px;border:0;border-radius:50%;background:#a83232;color:white;cursor:pointer}
+.admin-images{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.admin-images img{width:120px;height:120px;object-fit:cover;border:1px solid #ddd;border-radius:10px}
+.secondary-btn{width:100%;margin-top:10px;padding:11px;border:1px solid #d9c8ed;border-radius:9px;background:#f5f0fc;color:#7135a5;font-size:15px;cursor:pointer}
+.map-link{display:inline-block;margin-top:10px;color:#7135a5;font-weight:bold}
+.image-message{font-size:13px;margin-top:8px;color:#666}
+
 @media(max-width:480px){
 body{padding:10px}
 .container{padding:16px}
@@ -85,6 +96,37 @@ body{padding:10px}
 
 <label>สถานที่เกิดปัญหา</label>
 <textarea name="location_text" required></textarea>
+
+<!-- ตำแหน่ง GPS -->
+<label>ตำแหน่ง GPS</label>
+
+<input type="hidden" name="latitude" id="latitude">
+<input type="hidden" name="longitude" id="longitude">
+
+<button type="button" class="secondary-btn" id="gpsBtn">
+📍 ระบุตำแหน่งปัจจุบัน
+</button>
+
+<p id="gpsMessage" class="small">
+ยังไม่ได้ระบุตำแหน่ง GPS
+</p>
+
+<!-- รูปภาพหลักฐาน -->
+<label>รูปภาพหลักฐาน (สูงสุด 3 รูป)</label>
+
+<input
+type="file"
+id="issueImages"
+accept="image/jpeg,image/png,image/webp"
+multiple
+>
+
+<p class="small">
+รองรับ JPG, PNG และ WEBP จำนวนไม่เกิน 3 รูป
+</p>
+
+<div id="imagePreview"></div>
+<p id="imageMessage" class="image-message"></p>
 
 <button type="submit" class="action" id="submitBtn">
 ส่งข้อมูลแจ้งปัญหา
@@ -174,7 +216,6 @@ body{padding:10px}
 </button>
 
 <div id="reportMessage" class="message"></div>
-
 <div id="reportContent"></div>
 
 </div>
@@ -263,9 +304,7 @@ $('adminReportsBtn').onclick = async()=>{
 showAdminPage('reports');
 
 if(!$('reportContent').dataset.loaded){
-
 await loadAdminReport();
-
 }
 
 };
@@ -315,9 +354,7 @@ liffId:LIFF_ID
 liffReady = true;
 
 if(liff.isLoggedIn()){
-
 await updateLineProfile();
-
 }
 
 }catch(error){
@@ -351,7 +388,6 @@ lineDisplayName = profile.displayName || '';
 linePictureUrl = profile.pictureUrl || '';
 
 $('message').style.color = 'green';
-
 $('message').textContent =
 'เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
 
@@ -394,7 +430,6 @@ return decoded.exp <= currentTime + 60;
 }catch(error){
 
 console.error('ตรวจสอบ Token ไม่สำเร็จ:',error);
-
 return true;
 
 }
@@ -472,7 +507,6 @@ $('category').innerHTML =
 data.categories.forEach(name=>{
 
 const option = document.createElement('option');
-
 option.value = name;
 option.textContent = name;
 
@@ -495,6 +529,303 @@ $('message').style.color = 'red';
 }
 
 // ------------------------------------
+// ระบุตำแหน่ง GPS
+// ------------------------------------
+
+$('gpsBtn').addEventListener('click',()=>{
+
+const button = $('gpsBtn');
+
+if(!navigator.geolocation){
+
+$('gpsMessage').style.color = 'red';
+$('gpsMessage').textContent =
+'อุปกรณ์หรือเบราว์เซอร์ไม่รองรับ GPS';
+
+return;
+
+}
+
+button.disabled = true;
+button.textContent = 'กำลังค้นหาตำแหน่ง...';
+
+$('gpsMessage').style.color = '#7135a5';
+$('gpsMessage').textContent =
+'กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง';
+
+navigator.geolocation.getCurrentPosition(
+
+position=>{
+
+const latitude = position.coords.latitude;
+const longitude = position.coords.longitude;
+
+$('latitude').value = latitude;
+$('longitude').value = longitude;
+
+$('gpsMessage').style.color = 'green';
+
+$('gpsMessage').textContent =
+'ระบุตำแหน่งสำเร็จ: '+latitude.toFixed(6)+
+', '+longitude.toFixed(6);
+
+button.disabled = false;
+button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
+
+},
+
+error=>{
+
+let message = 'ไม่สามารถระบุตำแหน่งได้';
+
+if(error.code === 1){
+message = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง GPS';
+}else if(error.code === 2){
+message = 'ไม่พบตำแหน่งปัจจุบัน กรุณาลองใหม่';
+}else if(error.code === 3){
+message = 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่';
+}
+
+$('gpsMessage').style.color = 'red';
+$('gpsMessage').textContent = message;
+
+button.disabled = false;
+button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
+
+},
+
+{
+enableHighAccuracy:true,
+timeout:20000,
+maximumAge:0
+}
+
+);
+
+});
+
+// ------------------------------------
+// ตรวจสอบและแสดงตัวอย่างรูปภาพ
+// ------------------------------------
+
+let selectedImageFiles = [];
+
+$('issueImages').addEventListener('change',function(){
+
+const files = Array.from(this.files || []);
+
+$('imagePreview').innerHTML = '';
+$('imageMessage').textContent = '';
+
+if(files.length > 3){
+
+this.value = '';
+
+$('imageMessage').style.color = 'red';
+$('imageMessage').textContent =
+'แนบรูปภาพได้สูงสุด 3 รูปเท่านั้น';
+
+selectedImageFiles = [];
+
+return;
+
+}
+
+const allowedTypes = [
+'image/jpeg',
+'image/png',
+'image/webp'
+];
+
+const invalidFile = files.find(file=>
+!allowedTypes.includes(file.type)
+);
+
+if(invalidFile){
+
+this.value = '';
+
+$('imageMessage').style.color = 'red';
+$('imageMessage').textContent =
+'รองรับเฉพาะไฟล์ JPG, PNG และ WEBP';
+
+selectedImageFiles = [];
+
+return;
+
+}
+
+selectedImageFiles = files;
+
+files.forEach(file=>{
+
+const url = URL.createObjectURL(file);
+
+const item = document.createElement('div');
+item.className = 'image-item';
+
+const img = document.createElement('img');
+img.src = url;
+img.alt = 'รูปภาพหลักฐาน';
+
+img.onload = ()=>{
+URL.revokeObjectURL(url);
+};
+
+item.appendChild(img);
+$('imagePreview').appendChild(item);
+
+});
+
+$('imageMessage').style.color = 'green';
+$('imageMessage').textContent =
+'เลือกรูปภาพแล้ว '+files.length+' รูป';
+
+});
+
+// ------------------------------------
+// บีบอัดรูปภาพเป็น JPEG
+// ------------------------------------
+
+function compressImage(file){
+
+return new Promise((resolve,reject)=>{
+
+const url = URL.createObjectURL(file);
+const image = new Image();
+
+image.onload = ()=>{
+
+try{
+
+const maxDimension = 1280;
+
+let width = image.width;
+let height = image.height;
+
+if(width > maxDimension || height > maxDimension){
+
+const ratio = Math.min(
+maxDimension / width,
+maxDimension / height
+);
+
+width = Math.round(width * ratio);
+height = Math.round(height * ratio);
+
+}
+
+const canvas = document.createElement('canvas');
+
+canvas.width = width;
+canvas.height = height;
+
+const context = canvas.getContext('2d');
+
+context.drawImage(image,0,0,width,height);
+
+const data = canvas.toDataURL('image/jpeg',0.72);
+
+URL.revokeObjectURL(url);
+
+const base64 = data.split(',')[1];
+
+const estimatedSize =
+Math.ceil(base64.length * 3 / 4);
+
+if(estimatedSize > 1024 * 1024){
+
+reject(
+new Error('รูปภาพมีขนาดใหญ่เกิน 1 MB หลังบีบอัด')
+);
+
+return;
+
+}
+
+resolve({
+
+data:data,
+mimeType:'image/jpeg',
+name:file.name
+
+});
+
+}catch(error){
+
+URL.revokeObjectURL(url);
+reject(error);
+
+}
+
+};
+
+image.onerror = ()=>{
+
+URL.revokeObjectURL(url);
+
+reject(
+new Error('ไม่สามารถอ่านไฟล์รูปภาพได้')
+);
+
+};
+
+image.src = url;
+
+});
+
+}
+
+// ------------------------------------
+// เตรียมรูปภาพก่อนส่งไป Apps Script
+// ------------------------------------
+
+async function getCompressedImages(){
+
+if(!selectedImageFiles.length){
+return [];
+}
+
+if(selectedImageFiles.length > 3){
+throw new Error('แนบรูปภาพได้สูงสุด 3 รูป');
+}
+
+const images = [];
+
+for(const file of selectedImageFiles){
+
+const compressed = await compressImage(file);
+
+images.push(compressed);
+
+}
+
+return images;
+
+}
+
+// ------------------------------------
+// ล้างรูปภาพหลังส่งข้อมูล
+// ------------------------------------
+
+function clearSelectedImages(){
+
+selectedImageFiles = [];
+
+$('issueImages').value = '';
+$('imagePreview').innerHTML = '';
+$('imageMessage').textContent = '';
+
+$('latitude').value = '';
+$('longitude').value = '';
+
+$('gpsMessage').style.color = '#666';
+$('gpsMessage').textContent =
+'ยังไม่ได้ระบุตำแหน่ง GPS';
+
+}
+
+// ------------------------------------
 // ส่งข้อมูลแจ้งปัญหา
 // ------------------------------------
 
@@ -506,6 +837,17 @@ const raw = Object.fromEntries(
 new FormData(this).entries()
 );
 
+const button = $('submitBtn');
+
+button.disabled = true;
+button.textContent = 'กำลังเตรียมข้อมูล...';
+
+$('message').textContent = '';
+
+try{
+
+const images = await getCompressedImages();
+
 const form = {
 
 reporter_name:raw.reporter_name.trim(),
@@ -514,17 +856,19 @@ category:raw.category,
 detail:raw.detail.trim(),
 village:raw.village.trim(),
 location_text:raw.location_text.trim(),
+
+latitude:raw.latitude || '',
+longitude:raw.longitude || '',
+
+images:images,
+
 line_user_id:lineUserId,
 line_display_name:lineDisplayName,
 line_picture_url:linePictureUrl
 
 };
 
-$('submitBtn').disabled = true;
-$('submitBtn').textContent = 'กำลังบันทึก...';
-$('message').textContent = '';
-
-try{
+button.textContent = 'กำลังบันทึกข้อมูล...';
 
 const result = await postAPI(form);
 
@@ -538,6 +882,7 @@ $('message').textContent =
 result.message+' เลขที่รับแจ้ง: '+result.issueId;
 
 this.reset();
+clearSelectedImages();
 
 }catch(error){
 
@@ -548,10 +893,8 @@ $('message').textContent =
 
 }finally{
 
-$('submitBtn').disabled = false;
-
-$('submitBtn').textContent =
-'ส่งข้อมูลแจ้งปัญหา';
+button.disabled = false;
+button.textContent = 'ส่งข้อมูลแจ้งปัญหา';
 
 }
 
@@ -688,6 +1031,74 @@ renderAdminList(result.issues,result.units);
 }
 
 // ------------------------------------
+// แสดงรูปภาพหลักฐานของผู้ดูแลระบบ
+// ------------------------------------
+
+async function viewAdminImages(issueId,container,button){
+
+button.disabled = true;
+button.textContent = 'กำลังโหลดรูปภาพ...';
+
+container.innerHTML = '';
+
+try{
+
+const token = await getAdminIdToken();
+
+if(!token){
+return;
+}
+
+const result = await postAPI({
+
+action:'adminImages',
+idToken:token,
+issueId:issueId
+
+});
+
+if(!result.ok){
+throw new Error(result.message);
+}
+
+if(!result.images || !result.images.length){
+
+container.textContent = 'ไม่พบรูปภาพหลักฐาน';
+return;
+
+}
+
+result.images.forEach(image=>{
+
+const img = document.createElement('img');
+
+img.src =
+'data:'+(image.mimeType || 'image/jpeg')+
+';base64,'+image.data;
+
+img.alt = image.name || 'รูปภาพหลักฐาน';
+
+img.loading = 'lazy';
+
+container.appendChild(img);
+
+});
+
+}catch(error){
+
+container.textContent =
+'โหลดรูปภาพไม่สำเร็จ: '+error.message;
+
+}finally{
+
+button.disabled = false;
+button.textContent = 'ดูรูปภาพหลักฐาน';
+
+}
+
+}
+
+// ------------------------------------
 // แสดงรายการแจ้งปัญหาในหน้าแอดมิน
 // ------------------------------------
 
@@ -730,6 +1141,87 @@ detail.textContent =
 
 card.appendChild(detail);
 
+// แสดงตำแหน่งบน Google Maps
+if(
+issue.latitude !== undefined &&
+issue.latitude !== '' &&
+issue.longitude !== undefined &&
+issue.longitude !== ''
+){
+
+const mapLink = document.createElement('a');
+
+mapLink.className = 'map-link';
+mapLink.href =
+'https://www.google.com/maps?q='+
+encodeURIComponent(issue.latitude+','+issue.longitude);
+
+mapLink.target = '_blank';
+mapLink.rel = 'noopener noreferrer';
+mapLink.textContent = '📍 ดูตำแหน่งบน Google Maps';
+
+card.appendChild(mapLink);
+
+}else{
+
+const noGPS = document.createElement('p');
+noGPS.className = 'small';
+noGPS.textContent = 'ไม่มีข้อมูลตำแหน่ง GPS';
+
+card.appendChild(noGPS);
+
+}
+
+// ปุ่มดูรูปภาพหลักฐาน
+const imageCount = Number(issue.imageCount || 0);
+
+if(imageCount > 0){
+
+const imageButton = document.createElement('button');
+
+imageButton.type = 'button';
+imageButton.className = 'secondary-btn';
+
+imageButton.textContent =
+'🖼️ ดูรูปภาพหลักฐาน ('+imageCount+' รูป)';
+
+const imageContainer = document.createElement('div');
+imageContainer.className = 'admin-images';
+
+imageButton.onclick = ()=>{
+
+if(imageContainer.dataset.loaded === 'true'){
+
+imageContainer.innerHTML = '';
+imageContainer.dataset.loaded = '';
+return;
+
+}
+
+viewAdminImages(
+issue.issueId,
+imageContainer,
+imageButton
+);
+
+imageContainer.dataset.loaded = 'true';
+
+};
+
+card.appendChild(imageButton);
+card.appendChild(imageContainer);
+
+}else{
+
+const noImage = document.createElement('p');
+noImage.className = 'small';
+noImage.textContent = 'ไม่มีรูปภาพหลักฐาน';
+
+card.appendChild(noImage);
+
+}
+
+// สถานะ
 const statusLabel = document.createElement('label');
 statusLabel.textContent = 'สถานะ';
 card.appendChild(statusLabel);
@@ -752,6 +1244,7 @@ status.appendChild(option);
 status.value = issue.status;
 card.appendChild(status);
 
+// หน่วยงาน
 const unitLabel = document.createElement('label');
 unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
 card.appendChild(unitLabel);
@@ -775,6 +1268,7 @@ unit.appendChild(option);
 unit.value = issue.assignedUnit || '';
 card.appendChild(unit);
 
+// หมายเหตุ
 const noteLabel = document.createElement('label');
 noteLabel.textContent = 'หมายเหตุ';
 card.appendChild(noteLabel);
@@ -783,6 +1277,7 @@ const note = document.createElement('textarea');
 note.value = issue.staffNote || '';
 card.appendChild(note);
 
+// ปุ่มบันทึก
 const save = document.createElement('button');
 
 save.type = 'button';
@@ -944,7 +1439,6 @@ const entries = Object.entries(data || {});
 if(!entries.length){
 
 container.textContent = 'ไม่มีข้อมูล';
-
 return container;
 
 }
@@ -968,8 +1462,7 @@ const label = document.createElement('span');
 label.textContent = name;
 
 const count = document.createElement('b');
-count.textContent =
-number+' รายการ';
+count.textContent = number+' รายการ';
 
 top.appendChild(label);
 top.appendChild(count);
