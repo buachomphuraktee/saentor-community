@@ -72,7 +72,6 @@ body{padding:10px}
 
 <!-- ประชาชนแจ้งปัญหา -->
 <div class="section active" id="reportSection">
-
 <form id="issueForm">
 
 <label>ชื่อผู้แจ้ง</label>
@@ -114,10 +113,7 @@ body{padding:10px}
 <div id="imagePreview"></div>
 <p id="imageMessage" class="image-message"></p>
 
-<button type="submit" class="action" id="submitBtn">
-ส่งข้อมูลแจ้งปัญหา
-</button>
-
+<button type="submit" class="action" id="submitBtn">ส่งข้อมูลแจ้งปัญหา</button>
 </form>
 
 <div id="message" class="message"></div>
@@ -125,7 +121,6 @@ body{padding:10px}
 
 <!-- ประชาชนติดตามสถานะ -->
 <div class="section" id="trackSection">
-
 <h3>ติดตามสถานะการแจ้งปัญหา</h3>
 
 <form id="trackForm">
@@ -150,24 +145,17 @@ body{padding:10px}
 <p><b>หมายเหตุ:</b> <span id="resultNote"></span></p>
 <p><b>ปรับปรุงล่าสุด:</b> <span id="resultUpdated"></span></p>
 </div>
-
 </div>
 
 <!-- ผู้ดูแลระบบ -->
 <div class="section" id="adminSection">
-
 <h3>ระบบจัดการรายการแจ้งปัญหา</h3>
 
 <p id="adminLoginInfo">กรุณาเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับสิทธิ์ผู้ดูแลระบบ</p>
-
-<button type="button" class="action" id="adminLoginBtn">
-เข้าสู่ระบบด้วย LINE
-</button>
-
+<button type="button" class="action" id="adminLoginBtn">เข้าสู่ระบบด้วย LINE</button>
 <div id="adminMessage" class="message"></div>
 
 <div id="adminPanel" class="hidden">
-
 <p id="adminWelcome"></p>
 
 <div class="admin-menu">
@@ -185,7 +173,6 @@ body{padding:10px}
 <div id="reportMessage" class="message"></div>
 <div id="reportContent"></div>
 </div>
-
 </div>
 </div>
 
@@ -207,1216 +194,1029 @@ const $ = id => document.getElementById(id);
 let liffReady = false;
 let liffInitPromise = null;
 
-// ------------------------------------
+// ==============================
 // เปลี่ยนหน้าหลัก
-// ------------------------------------
+// ==============================
 
-function showSection(name){
-
-['report','track','admin'].forEach(item=>{
-
-$(item+'Section').classList.toggle('active',item===name);
-$(item+'Tab').classList.toggle('active',item===name);
-
-});
-
+function showSection(name) {
+  ['report','track','admin'].forEach(item => {
+    $(item+'Section').classList.toggle('active', item === name);
+    $(item+'Tab').classList.toggle('active', item === name);
+  });
 }
 
-$('reportTab').onclick = ()=>showSection('report');
-$('trackTab').onclick = ()=>showSection('track');
-$('adminTab').onclick = ()=>showSection('admin');
+$('reportTab').onclick = () => showSection('report');
+$('trackTab').onclick = () => showSection('track');
+$('adminTab').onclick = () => showSection('admin');
 
-// ------------------------------------
+// ==============================
 // เปลี่ยนหน้าย่อยในระบบแอดมิน
-// ------------------------------------
+// ==============================
 
-function showAdminPage(name){
-
-$('adminIssuesSection').classList.toggle('hidden',name!=='issues');
-$('adminReportsSection').classList.toggle('hidden',name!=='reports');
-
-$('adminIssuesBtn').classList.toggle('active',name==='issues');
-$('adminReportsBtn').classList.toggle('active',name==='reports');
-
+function showAdminPage(name) {
+  $('adminIssuesSection').classList.toggle('hidden', name !== 'issues');
+  $('adminReportsSection').classList.toggle('hidden', name !== 'reports');
+  $('adminIssuesBtn').classList.toggle('active', name === 'issues');
+  $('adminReportsBtn').classList.toggle('active', name === 'reports');
 }
 
-$('adminIssuesBtn').onclick = ()=>showAdminPage('issues');
+$('adminIssuesBtn').onclick = () => showAdminPage('issues');
 
-$('adminReportsBtn').onclick = async()=>{
-
-showAdminPage('reports');
-
-if(!$('reportContent').dataset.loaded){
-await loadAdminReport();
-}
-
+$('adminReportsBtn').onclick = async () => {
+  showAdminPage('reports');
+  if (!$('reportContent').dataset.loaded) {
+    await loadAdminReport();
+  }
 };
 
-// ------------------------------------
+// ==============================
 // เรียกใช้งาน Apps Script
-// ------------------------------------
+// ==============================
 
-async function postAPI(data){
+async function postAPI(data) {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify(data),
+    redirect: 'follow'
+  });
 
-const response = await fetch(API_URL,{
-method:'POST',
-headers:{'Content-Type':'text/plain;charset=utf-8'},
-body:JSON.stringify(data),
-redirect:'follow'
-});
-
-return await response.json();
-
+  return await response.json();
 }
 
-// ------------------------------------
+// ==============================
 // เริ่มต้น LINE LIFF
-// ------------------------------------
+// ==============================
 
-async function initializeLIFF(){
+async function initializeLIFF() {
+  if (liffInitPromise) return liffInitPromise;
 
-if(liffInitPromise){
-return liffInitPromise;
+  liffInitPromise = (async () => {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      liffReady = true;
+
+      if (liff.isLoggedIn()) {
+        await updateLineProfile();
+      }
+    } catch (error) {
+      console.error('LIFF initialization error:', error);
+      $('message').style.color = 'red';
+      $('message').textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ: ' + error.message;
+      throw error;
+    }
+  })();
+
+  return liffInitPromise;
 }
 
-liffInitPromise = (async()=>{
-
-try{
-
-await liff.init({liffId:LIFF_ID});
-liffReady = true;
-
-if(liff.isLoggedIn()){
-await updateLineProfile();
-}
-
-}catch(error){
-
-console.error('LIFF initialization error:',error);
-$('message').style.color = 'red';
-$('message').textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ: '+error.message;
-throw error;
-
-}
-
-})();
-
-return liffInitPromise;
-
-}
-
-// ------------------------------------
+// ==============================
 // อ่านข้อมูลโปรไฟล์ LINE
-// ------------------------------------
+// ==============================
 
-async function updateLineProfile(){
+async function updateLineProfile() {
+  const profile = await liff.getProfile();
 
-const profile = await liff.getProfile();
+  lineUserId = profile.userId || '';
+  lineDisplayName = profile.displayName || '';
+  linePictureUrl = profile.pictureUrl || '';
 
-lineUserId = profile.userId || '';
-lineDisplayName = profile.displayName || '';
-linePictureUrl = profile.pictureUrl || '';
-
-$('message').style.color = 'green';
-$('message').textContent = 'เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
-
+  $('message').style.color = 'green';
+  $('message').textContent = 'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
 }
 
-// ------------------------------------
+// ==============================
 // ตรวจสอบวันหมดอายุ ID Token
-// ------------------------------------
+// ==============================
 
-function isTokenExpired(token){
+function isTokenExpired(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
 
-try{
+    let payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
 
-const parts = token.split('.');
-if(parts.length!==3)return true;
+    while (payload.length % 4) payload += '=';
 
-let payload = parts[1].replace(/-/g,'+').replace(/_/g,'/');
+    const decoded = JSON.parse(atob(payload));
 
-while(payload.length%4){
-payload+='=';
+    if (!decoded.exp) return true;
+
+    const currentTime = Math.floor(Date.now() / 1000);
+    return decoded.exp <= currentTime + 60;
+
+  } catch (error) {
+    console.error('ตรวจสอบ Token ไม่สำเร็จ:', error);
+    return true;
+  }
 }
 
-const decoded = JSON.parse(atob(payload));
-
-if(!decoded.exp)return true;
-
-const currentTime = Math.floor(Date.now()/1000);
-
-return decoded.exp<=currentTime+60;
-
-}catch(error){
-
-console.error('ตรวจสอบ Token ไม่สำเร็จ:',error);
-return true;
-
-}
-
-}
-
-// ------------------------------------
+// ==============================
 // ขอ ID Token ก่อนใช้งานระบบแอดมิน
-// ------------------------------------
+// ==============================
 
-async function getAdminIdToken(){
+async function getAdminIdToken() {
+  await initializeLIFF();
 
-await initializeLIFF();
+  if (!liff.isLoggedIn()) {
+    liff.login({ redirectUri: location.href });
+    return null;
+  }
 
-if(!liff.isLoggedIn()){
+  const token = liff.getIDToken();
 
-liff.login({redirectUri:location.href});
-return null;
+  if (!token) {
+    throw new Error('ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่');
+  }
 
+  if (isTokenExpired(token)) {
+    $('adminMessage').textContent = 'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
+    liff.logout();
+    liff.login({ redirectUri: location.href });
+    return null;
+  }
+
+  return token;
 }
 
-const token = liff.getIDToken();
-
-if(!token){
-throw new Error('ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่');
-}
-
-if(isTokenExpired(token)){
-
-$('adminMessage').textContent = 'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
-
-liff.logout();
-liff.login({redirectUri:location.href});
-return null;
-
-}
-
-return token;
-
-}
-
-// ------------------------------------
+// ==============================
 // โหลดประเภทปัญหา
-// ------------------------------------
+// ==============================
 
-async function loadCategories(){
+async function loadCategories() {
+  try {
+    const response = await fetch(API_URL + '?action=categories');
+    const data = await response.json();
 
-try{
+    if (!data.ok) throw new Error(data.message || 'ไม่สามารถโหลดประเภทปัญหาได้');
 
-const response = await fetch(API_URL+'?action=categories');
-const data = await response.json();
+    $('category').innerHTML = '<option value="">เลือกประเภทปัญหา</option>';
 
-if(!data.ok){
-throw new Error(data.message || 'ไม่สามารถโหลดประเภทปัญหาได้');
+    data.categories.forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      $('category').appendChild(option);
+    });
+
+  } catch (error) {
+    $('category').innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+    $('message').textContent = 'โหลดประเภทปัญหาไม่สำเร็จ: ' + error.message;
+    $('message').style.color = 'red';
+  }
 }
 
-$('category').innerHTML = '<option value="">เลือกประเภทปัญหา</option>';
+// ==============================
+// โหลดหมู่บ้านจาก Google Sheets
+// ==============================
 
-(data.categories || []).forEach(name=>{
+async function loadVillages() {
+  const select = $('village');
 
-const option = document.createElement('option');
-option.value = name;
-option.textContent = name;
-$('category').appendChild(option);
+  try {
+    select.innerHTML = '<option value="">กำลังโหลดข้อมูลหมู่บ้าน...</option>';
 
-});
+    const response = await fetch(API_URL + '?action=villages');
+    const data = await response.json();
 
-}catch(error){
+    if (!data.ok) {
+      throw new Error(data.message || 'ไม่สามารถโหลดข้อมูลหมู่บ้านได้');
+    }
 
-$('category').innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
-$('message').textContent = 'โหลดประเภทปัญหาไม่สำเร็จ: '+error.message;
-$('message').style.color = 'red';
+    select.innerHTML = '<option value="">เลือกหมู่บ้าน</option>';
 
+    if (!data.villages || data.villages.length === 0) {
+      select.innerHTML = '<option value="">ยังไม่มีข้อมูลหมู่บ้าน</option>';
+      throw new Error('ไม่พบหมู่บ้านที่เปิดใช้งาน กรุณาตรวจสอบชีต Villages');
+    }
+
+    data.villages.forEach(village => {
+      const option = document.createElement('option');
+
+      // บันทึกชื่อพร้อมเลขหมู่ เพื่อแยกกรณีชื่อหมู่บ้านซ้ำ
+      option.value = village.displayName;
+      option.textContent = village.displayName;
+
+      select.appendChild(option);
+    });
+
+  } catch (error) {
+    select.innerHTML = '<option value="">โหลดข้อมูลหมู่บ้านไม่สำเร็จ</option>';
+    $('message').style.color = 'red';
+    $('message').textContent = 'โหลดข้อมูลหมู่บ้านไม่สำเร็จ: ' + error.message;
+    console.error('Load villages error:', error);
+  }
 }
 
-}
-
-// ------------------------------------
-// โหลดข้อมูลหมู่บ้าน
-// ------------------------------------
-
-async function loadVillages(){
-
-const select = $('village');
-
-try{
-
-select.innerHTML = '<option value="">กำลังโหลดข้อมูลหมู่บ้าน...</option>';
-
-const response = await fetch(API_URL+'?action=villages');
-const data = await response.json();
-
-if(!data.ok){
-throw new Error(data.message || 'ไม่สามารถโหลดข้อมูลหมู่บ้านได้');
-}
-
-select.innerHTML = '<option value="">เลือกหมู่บ้าน</option>';
-
-(data.villages || []).forEach(item=>{
-
-const option = document.createElement('option');
-
-option.value = item.villageName;
-option.textContent = 'หมู่ที่ '+item.moo+' '+item.villageName;
-
-select.appendChild(option);
-
-});
-
-if(!data.villages || data.villages.length===0){
-
-select.innerHTML = '<option value="">ยังไม่มีข้อมูลหมู่บ้าน</option>';
-
-}
-
-}catch(error){
-
-console.error('Village Error:',error);
-
-select.innerHTML = '<option value="">โหลดข้อมูลหมู่บ้านไม่สำเร็จ</option>';
-
-$('message').style.color = 'red';
-$('message').textContent = 'โหลดข้อมูลหมู่บ้านไม่สำเร็จ: '+error.message;
-
-}
-
-}
-
-// ------------------------------------
+// ==============================
 // ระบุตำแหน่ง GPS
-// ------------------------------------
+// ==============================
 
-$('gpsBtn').addEventListener('click',()=>{
+$('gpsBtn').addEventListener('click', () => {
+  const button = $('gpsBtn');
 
-const button = $('gpsBtn');
+  if (!navigator.geolocation) {
+    $('gpsMessage').style.color = 'red';
+    $('gpsMessage').textContent = 'อุปกรณ์หรือเบราว์เซอร์ไม่รองรับ GPS';
+    return;
+  }
 
-if(!navigator.geolocation){
+  button.disabled = true;
+  button.textContent = 'กำลังค้นหาตำแหน่ง...';
 
-$('gpsMessage').style.color = 'red';
-$('gpsMessage').textContent = 'อุปกรณ์หรือเบราว์เซอร์ไม่รองรับ GPS';
-return;
+  $('gpsMessage').style.color = '#7135a5';
+  $('gpsMessage').textContent = 'กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง';
 
-}
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
 
-button.disabled = true;
-button.textContent = 'กำลังค้นหาตำแหน่ง...';
+      $('latitude').value = latitude;
+      $('longitude').value = longitude;
 
-$('gpsMessage').style.color = '#7135a5';
-$('gpsMessage').textContent = 'กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง';
+      $('gpsMessage').style.color = 'green';
+      $('gpsMessage').textContent =
+        'ระบุตำแหน่งสำเร็จ: ' +
+        latitude.toFixed(6) + ', ' +
+        longitude.toFixed(6);
 
-navigator.geolocation.getCurrentPosition(
+      button.disabled = false;
+      button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
+    },
+    error => {
+      let message = 'ไม่สามารถระบุตำแหน่งได้';
 
-position=>{
+      if (error.code === 1) {
+        message = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง GPS';
+      } else if (error.code === 2) {
+        message = 'ไม่พบตำแหน่งปัจจุบัน กรุณาลองใหม่';
+      } else if (error.code === 3) {
+        message = 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่';
+      }
 
-const latitude = position.coords.latitude;
-const longitude = position.coords.longitude;
+      $('gpsMessage').style.color = 'red';
+      $('gpsMessage').textContent = message;
 
-$('latitude').value = latitude;
-$('longitude').value = longitude;
-
-$('gpsMessage').style.color = 'green';
-$('gpsMessage').textContent =
-'ระบุตำแหน่งสำเร็จ: '+latitude.toFixed(6)+', '+longitude.toFixed(6);
-
-button.disabled = false;
-button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
-
-},
-
-error=>{
-
-let message = 'ไม่สามารถระบุตำแหน่งได้';
-
-if(error.code===1){
-message = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง GPS';
-}else if(error.code===2){
-message = 'ไม่พบตำแหน่งปัจจุบัน กรุณาลองใหม่';
-}else if(error.code===3){
-message = 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่';
-}
-
-$('gpsMessage').style.color = 'red';
-$('gpsMessage').textContent = message;
-
-button.disabled = false;
-button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
-
-},
-
-{enableHighAccuracy:true,timeout:20000,maximumAge:0}
-
-);
-
+      button.disabled = false;
+      button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0
+    }
+  );
 });
 
-// ------------------------------------
+// ==============================
 // ตรวจสอบและแสดงตัวอย่างรูปภาพ
-// ------------------------------------
+// ==============================
 
 let selectedImageFiles = [];
 
-$('issueImages').addEventListener('change',function(){
+$('issueImages').addEventListener('change', function() {
+  const files = Array.from(this.files || []);
 
-const files = Array.from(this.files || []);
+  $('imagePreview').innerHTML = '';
+  $('imageMessage').textContent = '';
 
-$('imagePreview').innerHTML = '';
-$('imageMessage').textContent = '';
+  if (files.length > 3) {
+    this.value = '';
+    $('imageMessage').style.color = 'red';
+    $('imageMessage').textContent = 'แนบรูปภาพได้สูงสุด 3 รูปเท่านั้น';
+    selectedImageFiles = [];
+    return;
+  }
 
-if(files.length>3){
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-this.value = '';
-$('imageMessage').style.color = 'red';
-$('imageMessage').textContent = 'แนบรูปภาพได้สูงสุด 3 รูปเท่านั้น';
-selectedImageFiles = [];
-return;
+  const invalidFile = files.find(file => !allowedTypes.includes(file.type));
 
-}
+  if (invalidFile) {
+    this.value = '';
+    $('imageMessage').style.color = 'red';
+    $('imageMessage').textContent = 'รองรับเฉพาะไฟล์ JPG, PNG และ WEBP';
+    selectedImageFiles = [];
+    return;
+  }
 
-const allowedTypes = ['image/jpeg','image/png','image/webp'];
+  selectedImageFiles = files;
 
-const invalidFile = files.find(file=>!allowedTypes.includes(file.type));
+  files.forEach(file => {
+    const url = URL.createObjectURL(file);
+    const item = document.createElement('div');
+    item.className = 'image-item';
 
-if(invalidFile){
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'รูปภาพหลักฐาน';
 
-this.value = '';
-$('imageMessage').style.color = 'red';
-$('imageMessage').textContent = 'รองรับเฉพาะไฟล์ JPG, PNG และ WEBP';
-selectedImageFiles = [];
-return;
+    img.onload = () => URL.revokeObjectURL(url);
 
-}
+    item.appendChild(img);
+    $('imagePreview').appendChild(item);
+  });
 
-selectedImageFiles = files;
-
-files.forEach(file=>{
-
-const url = URL.createObjectURL(file);
-const item = document.createElement('div');
-item.className = 'image-item';
-
-const img = document.createElement('img');
-img.src = url;
-img.alt = 'รูปภาพหลักฐาน';
-
-img.onload = ()=>URL.revokeObjectURL(url);
-
-item.appendChild(img);
-$('imagePreview').appendChild(item);
-
+  $('imageMessage').style.color = 'green';
+  $('imageMessage').textContent = 'เลือกรูปภาพแล้ว ' + files.length + ' รูป';
 });
 
-$('imageMessage').style.color = 'green';
-$('imageMessage').textContent = 'เลือกรูปภาพแล้ว '+files.length+' รูป';
-
-});
-
-// ------------------------------------
+// ==============================
 // บีบอัดรูปภาพเป็น JPEG
-// ------------------------------------
+// ==============================
 
-function compressImage(file){
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
 
-return new Promise((resolve,reject)=>{
+    image.onload = () => {
+      try {
+        const maxDimension = 1280;
+        let width = image.width;
+        let height = image.height;
 
-const url = URL.createObjectURL(file);
-const image = new Image();
+        if (width > maxDimension || height > maxDimension) {
+          const ratio = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
 
-image.onload = ()=>{
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
 
-try{
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, width, height);
 
-const maxDimension = 1280;
+        const data = canvas.toDataURL('image/jpeg', 0.72);
+        URL.revokeObjectURL(url);
 
-let width = image.width;
-let height = image.height;
+        const base64 = data.split(',')[1];
+        const estimatedSize = Math.ceil(base64.length * 3 / 4);
 
-if(width>maxDimension || height>maxDimension){
+        if (estimatedSize > 1024 * 1024) {
+          reject(new Error('รูปภาพมีขนาดใหญ่เกิน 1 MB หลังบีบอัด'));
+          return;
+        }
 
-const ratio = Math.min(maxDimension/width,maxDimension/height);
+        resolve({
+          data: data,
+          mimeType: 'image/jpeg',
+          name: file.name
+        });
 
-width = Math.round(width*ratio);
-height = Math.round(height*ratio);
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        reject(error);
+      }
+    };
 
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+    };
+
+    image.src = url;
+  });
 }
 
-const canvas = document.createElement('canvas');
-canvas.width = width;
-canvas.height = height;
-
-const context = canvas.getContext('2d');
-context.drawImage(image,0,0,width,height);
-
-const data = canvas.toDataURL('image/jpeg',0.72);
-
-URL.revokeObjectURL(url);
-
-const base64 = data.split(',')[1];
-const estimatedSize = Math.ceil(base64.length*3/4);
-
-if(estimatedSize>1024*1024){
-
-reject(new Error('รูปภาพมีขนาดใหญ่เกิน 1 MB หลังบีบอัด'));
-return;
-
-}
-
-resolve({
-data:data,
-mimeType:'image/jpeg',
-name:file.name
-});
-
-}catch(error){
-
-URL.revokeObjectURL(url);
-reject(error);
-
-}
-
-};
-
-image.onerror = ()=>{
-
-URL.revokeObjectURL(url);
-reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
-
-};
-
-image.src = url;
-
-});
-
-}
-
-// ------------------------------------
+// ==============================
 // เตรียมรูปภาพก่อนส่งไป Apps Script
-// ------------------------------------
+// ==============================
 
-async function getCompressedImages(){
+async function getCompressedImages() {
+  if (!selectedImageFiles.length) return [];
 
-if(!selectedImageFiles.length)return [];
+  if (selectedImageFiles.length > 3) {
+    throw new Error('แนบรูปภาพได้สูงสุด 3 รูป');
+  }
 
-if(selectedImageFiles.length>3){
-throw new Error('แนบรูปภาพได้สูงสุด 3 รูป');
+  const images = [];
+
+  for (const file of selectedImageFiles) {
+    const compressed = await compressImage(file);
+    images.push(compressed);
+  }
+
+  return images;
 }
 
-const images = [];
+// ==============================
+// ล้างรูปภาพและ GPS หลังส่งข้อมูล
+// ==============================
 
-for(const file of selectedImageFiles){
-images.push(await compressImage(file));
+function clearSelectedImages() {
+  selectedImageFiles = [];
+
+  $('issueImages').value = '';
+  $('imagePreview').innerHTML = '';
+  $('imageMessage').textContent = '';
+
+  $('latitude').value = '';
+  $('longitude').value = '';
+
+  $('gpsMessage').style.color = '#666';
+  $('gpsMessage').textContent = 'ยังไม่ได้ระบุตำแหน่ง GPS';
 }
 
-return images;
-
-}
-
-// ------------------------------------
-// ล้างรูปภาพหลังส่งข้อมูล
-// ------------------------------------
-
-function clearSelectedImages(){
-
-selectedImageFiles = [];
-
-$('issueImages').value = '';
-$('imagePreview').innerHTML = '';
-$('imageMessage').textContent = '';
-
-$('latitude').value = '';
-$('longitude').value = '';
-
-$('gpsMessage').style.color = '#666';
-$('gpsMessage').textContent = 'ยังไม่ได้ระบุตำแหน่ง GPS';
-
-}
-
-// ------------------------------------
+// ==============================
 // ส่งข้อมูลแจ้งปัญหา
-// ------------------------------------
+// ==============================
 
-$('issueForm').addEventListener('submit',async function(event){
+$('issueForm').addEventListener('submit', async function(event) {
+  event.preventDefault();
 
-event.preventDefault();
+  const raw = Object.fromEntries(new FormData(this).entries());
+  const button = $('submitBtn');
 
-const raw = Object.fromEntries(new FormData(this).entries());
-const button = $('submitBtn');
+  button.disabled = true;
+  button.textContent = 'กำลังเตรียมข้อมูล...';
+  $('message').textContent = '';
 
-button.disabled = true;
-button.textContent = 'กำลังเตรียมข้อมูล...';
+  try {
+    const images = await getCompressedImages();
 
-$('message').textContent = '';
+    const form = {
+      reporter_name: raw.reporter_name.trim(),
+      phone: raw.phone.trim(),
+      category: raw.category,
+      detail: raw.detail.trim(),
+      village: raw.village,
+      location_text: raw.location_text.trim(),
+      latitude: raw.latitude || '',
+      longitude: raw.longitude || '',
+      images: images,
+      line_user_id: lineUserId,
+      line_display_name: lineDisplayName,
+      line_picture_url: linePictureUrl
+    };
 
-try{
+    button.textContent = 'กำลังบันทึกข้อมูล...';
 
-const images = await getCompressedImages();
+    const result = await postAPI(form);
 
-const form = {
+    if (!result.ok) throw new Error(result.message);
 
-reporter_name:String(raw.reporter_name || '').trim(),
-phone:String(raw.phone || '').trim(),
-category:raw.category,
-detail:String(raw.detail || '').trim(),
-village:raw.village,
-location_text:String(raw.location_text || '').trim(),
+    $('message').style.color = 'green';
+    $('message').textContent =
+      result.message + ' เลขที่รับแจ้ง: ' + result.issueId;
 
-latitude:raw.latitude || '',
-longitude:raw.longitude || '',
+    this.reset();
+    clearSelectedImages();
 
-images:images,
+    // โหลดข้อมูลหมู่บ้านและประเภทปัญหาใหม่หลัง reset
+    await Promise.all([loadCategories(), loadVillages()]);
 
-line_user_id:lineUserId,
-line_display_name:lineDisplayName,
-line_picture_url:linePictureUrl
+  } catch (error) {
+    $('message').style.color = 'red';
+    $('message').textContent = 'ส่งข้อมูลไม่สำเร็จ: ' + error.message;
 
-};
-
-button.textContent = 'กำลังบันทึกข้อมูล...';
-
-const result = await postAPI(form);
-
-if(!result.ok){
-throw new Error(result.message || 'บันทึกข้อมูลไม่สำเร็จ');
-}
-
-$('message').style.color = 'green';
-$('message').textContent = result.message+' เลขที่รับแจ้ง: '+result.issueId;
-
-this.reset();
-clearSelectedImages();
-
-}catch(error){
-
-$('message').style.color = 'red';
-$('message').textContent = 'ส่งข้อมูลไม่สำเร็จ: '+error.message;
-
-}finally{
-
-button.disabled = false;
-button.textContent = 'ส่งข้อมูลแจ้งปัญหา';
-
-}
-
+  } finally {
+    button.disabled = false;
+    button.textContent = 'ส่งข้อมูลแจ้งปัญหา';
+  }
 });
 
-// ------------------------------------
+// ==============================
 // ติดตามสถานะ
-// ------------------------------------
+// ==============================
 
-$('trackForm').addEventListener('submit',async function(event){
+$('trackForm').addEventListener('submit', async function(event) {
+  event.preventDefault();
 
-event.preventDefault();
+  const issueId = $('trackIssueId').value.trim();
+  const phone = $('trackPhone').value.trim();
 
-const issueId = $('trackIssueId').value.trim();
-const phone = $('trackPhone').value.trim();
+  $('trackBtn').disabled = true;
+  $('trackMessage').textContent = '';
+  $('trackResult').style.display = 'none';
 
-$('trackBtn').disabled = true;
-$('trackMessage').textContent = '';
-$('trackResult').style.display = 'none';
+  try {
+    const url = API_URL +
+      '?action=track&issueId=' + encodeURIComponent(issueId) +
+      '&phone=' + encodeURIComponent(phone);
 
-try{
+    const response = await fetch(url);
+    const result = await response.json();
 
-const url = API_URL+
-'?action=track&issueId='+encodeURIComponent(issueId)+
-'&phone='+encodeURIComponent(phone);
+    if (!result.ok) throw new Error(result.message);
 
-const response = await fetch(url);
-const result = await response.json();
+    $('resultId').textContent = result.issueId || '-';
+    $('resultCategory').textContent = result.category || '-';
+    $('resultDetail').textContent = result.detail || '-';
+    $('resultStatus').textContent = result.status || '-';
+    $('resultUnit').textContent = result.assignedUnit || 'ยังไม่ได้ระบุ';
+    $('resultNote').textContent = result.staffNote || 'ไม่มีหมายเหตุ';
+    $('resultUpdated').textContent = result.updatedAt || '-';
 
-if(!result.ok){
-throw new Error(result.message || 'ไม่พบข้อมูลการแจ้งปัญหา');
-}
+    $('trackResult').style.display = 'block';
+    $('trackMessage').style.color = 'green';
+    $('trackMessage').textContent = 'ค้นหาข้อมูลสำเร็จ';
 
-$('resultId').textContent = result.issueId || '-';
-$('resultCategory').textContent = result.category || '-';
-$('resultDetail').textContent = result.detail || '-';
-$('resultStatus').textContent = result.status || '-';
-$('resultUnit').textContent = result.assignedUnit || 'ยังไม่ได้ระบุ';
-$('resultNote').textContent = result.staffNote || 'ไม่มีหมายเหตุ';
-$('resultUpdated').textContent = result.updatedAt || '-';
+  } catch (error) {
+    $('trackMessage').style.color = 'red';
+    $('trackMessage').textContent = error.message;
 
-$('trackResult').style.display = 'block';
-$('trackMessage').style.color = 'green';
-$('trackMessage').textContent = 'ค้นหาข้อมูลสำเร็จ';
-
-}catch(error){
-
-$('trackMessage').style.color = 'red';
-$('trackMessage').textContent = error.message;
-
-}finally{
-
-$('trackBtn').disabled = false;
-
-}
-
+  } finally {
+    $('trackBtn').disabled = false;
+  }
 });
 
-// ------------------------------------
+// ==============================
 // เข้าสู่ระบบผู้ดูแลระบบ
-// ------------------------------------
+// ==============================
 
-$('adminLoginBtn').onclick = async()=>{
+$('adminLoginBtn').onclick = async () => {
+  $('adminLoginBtn').disabled = true;
+  $('adminMessage').style.color = '#7135a5';
+  $('adminMessage').textContent = 'กำลังตรวจสอบบัญชี LINE...';
 
-$('adminLoginBtn').disabled = true;
-$('adminMessage').style.color = '#7135a5';
-$('adminMessage').textContent = 'กำลังตรวจสอบบัญชี LINE...';
+  try {
+    const token = await getAdminIdToken();
+    if (!token) return;
 
-try{
+    await loadAdmin(token);
 
-const token = await getAdminIdToken();
+  } catch (error) {
+    $('adminMessage').style.color = 'red';
+    $('adminMessage').textContent = error.message;
 
-if(!token)return;
-
-await loadAdmin(token);
-
-}catch(error){
-
-$('adminMessage').style.color = 'red';
-$('adminMessage').textContent = error.message;
-
-}finally{
-
-$('adminLoginBtn').disabled = false;
-
-}
-
+  } finally {
+    $('adminLoginBtn').disabled = false;
+  }
 };
 
-// ------------------------------------
+// ==============================
 // โหลดรายการผู้ดูแลระบบ
-// ------------------------------------
+// ==============================
 
-async function loadAdmin(token=null){
+async function loadAdmin(token = null) {
+  $('adminMessage').textContent = 'กำลังตรวจสอบสิทธิ์...';
 
-$('adminMessage').textContent = 'กำลังตรวจสอบสิทธิ์...';
+  if (!token) token = await getAdminIdToken();
+  if (!token) return;
 
-if(!token){
-token = await getAdminIdToken();
+  const result = await postAPI({
+    action: 'adminList',
+    idToken: token
+  });
+
+  if (!result.ok) throw new Error(result.message);
+
+  $('adminMessage').textContent = '';
+  $('adminPanel').classList.remove('hidden');
+  $('adminWelcome').textContent = 'ผู้ดูแลระบบ: ' + result.adminName;
+
+  renderAdminList(result.issues, result.units);
 }
 
-if(!token)return;
-
-const result = await postAPI({
-action:'adminList',
-idToken:token
-});
-
-if(!result.ok){
-throw new Error(result.message);
-}
-
-$('adminMessage').textContent = '';
-$('adminPanel').classList.remove('hidden');
-
-$('adminWelcome').textContent = 'ผู้ดูแลระบบ: '+result.adminName;
-
-renderAdminList(result.issues,result.units);
-
-}
-
-// ------------------------------------
+// ==============================
 // แสดงรูปภาพหลักฐานของผู้ดูแลระบบ
-// ------------------------------------
+// ==============================
 
-async function viewAdminImages(issueId,container,button){
+async function viewAdminImages(issueId, container, button) {
+  button.disabled = true;
+  button.textContent = 'กำลังโหลดรูปภาพ...';
+  container.innerHTML = '';
 
-button.disabled = true;
-button.textContent = 'กำลังโหลดรูปภาพ...';
-container.innerHTML = '';
+  try {
+    const token = await getAdminIdToken();
+    if (!token) return;
 
-try{
+    const result = await postAPI({
+      action: 'adminImages',
+      idToken: token,
+      issueId: issueId
+    });
 
-const token = await getAdminIdToken();
+    if (!result.ok) throw new Error(result.message);
 
-if(!token)return;
+    if (!result.images || !result.images.length) {
+      container.textContent = 'ไม่พบรูปภาพหลักฐาน';
+      return;
+    }
 
-const result = await postAPI({
-action:'adminImages',
-idToken:token,
-issueId:issueId
-});
+    result.images.forEach(image => {
+      const img = document.createElement('img');
 
-if(!result.ok){
-throw new Error(result.message);
+      img.src = 'data:' +
+        (image.mimeType || 'image/jpeg') +
+        ';base64,' + image.data;
+
+      img.alt = image.name || 'รูปภาพหลักฐาน';
+      img.loading = 'lazy';
+
+      container.appendChild(img);
+    });
+
+  } catch (error) {
+    container.textContent = 'โหลดรูปภาพไม่สำเร็จ: ' + error.message;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = 'ดูรูปภาพหลักฐาน';
+  }
 }
 
-if(!result.images || !result.images.length){
-container.textContent = 'ไม่พบรูปภาพหลักฐาน';
-return;
-}
-
-result.images.forEach(image=>{
-
-const img = document.createElement('img');
-
-img.src = 'data:'+(image.mimeType || 'image/jpeg')+';base64,'+image.data;
-img.alt = image.name || 'รูปภาพหลักฐาน';
-img.loading = 'lazy';
-
-container.appendChild(img);
-
-});
-
-}catch(error){
-
-container.textContent = 'โหลดรูปภาพไม่สำเร็จ: '+error.message;
-
-}finally{
-
-button.disabled = false;
-button.textContent = 'ดูรูปภาพหลักฐาน';
-
-}
-
-}
-
-// ------------------------------------
+// ==============================
 // แสดงรายการแจ้งปัญหาในหน้าแอดมิน
-// ------------------------------------
+// ==============================
 
-function renderAdminList(issues,units){
+function renderAdminList(issues, units) {
+  const container = $('adminList');
+  container.innerHTML = '';
 
-const container = $('adminList');
-container.innerHTML = '';
+  if (!issues || !issues.length) {
+    container.textContent = 'ยังไม่มีรายการแจ้งปัญหา';
+    return;
+  }
 
-if(!issues || !issues.length){
-container.textContent = 'ยังไม่มีรายการแจ้งปัญหา';
-return;
+  issues.forEach(issue => {
+    const card = document.createElement('div');
+    card.className = 'admin-card';
+
+    const title = document.createElement('h3');
+    title.textContent = issue.issueId;
+    card.appendChild(title);
+
+    const info = document.createElement('p');
+    info.textContent =
+      'ประเภท: ' + issue.category +
+      ' | ผู้แจ้ง: ' + issue.reporterName +
+      ' | หมู่บ้าน: ' + issue.village;
+    card.appendChild(info);
+
+    const detail = document.createElement('p');
+    detail.textContent =
+      'รายละเอียด: ' + issue.detail +
+      ' | สถานที่: ' + issue.location;
+    card.appendChild(detail);
+
+    // แสดงตำแหน่งบน Google Maps
+    if (
+      issue.latitude !== undefined &&
+      issue.latitude !== '' &&
+      issue.longitude !== undefined &&
+      issue.longitude !== ''
+    ) {
+      const mapLink = document.createElement('a');
+
+      mapLink.className = 'map-link';
+      mapLink.href =
+        'https://www.google.com/maps?q=' +
+        encodeURIComponent(issue.latitude + ',' + issue.longitude);
+
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener noreferrer';
+      mapLink.textContent = '📍 ดูตำแหน่งบน Google Maps';
+
+      card.appendChild(mapLink);
+
+    } else {
+      const noGPS = document.createElement('p');
+      noGPS.className = 'small';
+      noGPS.textContent = 'ไม่มีข้อมูลตำแหน่ง GPS';
+      card.appendChild(noGPS);
+    }
+
+    // ปุ่มดูรูปภาพหลักฐาน
+    const imageCount = Number(issue.imageCount || 0);
+
+    if (imageCount > 0) {
+      const imageButton = document.createElement('button');
+
+      imageButton.type = 'button';
+      imageButton.className = 'secondary-btn';
+      imageButton.textContent = '🖼️ ดูรูปภาพหลักฐาน (' + imageCount + ' รูป)';
+
+      const imageContainer = document.createElement('div');
+      imageContainer.className = 'admin-images';
+
+      imageButton.onclick = () => {
+        if (imageContainer.dataset.loaded === 'true') {
+          imageContainer.innerHTML = '';
+          imageContainer.dataset.loaded = '';
+          return;
+        }
+
+        imageContainer.dataset.loaded = 'true';
+
+        viewAdminImages(
+          issue.issueId,
+          imageContainer,
+          imageButton
+        );
+      };
+
+      card.appendChild(imageButton);
+      card.appendChild(imageContainer);
+
+    } else {
+      const noImage = document.createElement('p');
+      noImage.className = 'small';
+      noImage.textContent = 'ไม่มีรูปภาพหลักฐาน';
+      card.appendChild(noImage);
+    }
+
+    // สถานะ
+    const statusLabel = document.createElement('label');
+    statusLabel.textContent = 'สถานะ';
+    card.appendChild(statusLabel);
+
+    const status = document.createElement('select');
+
+    [
+      'รับเรื่องแล้ว',
+      'กำลังดำเนินการ',
+      'ดำเนินการเสร็จสิ้น'
+    ].forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      status.appendChild(option);
+    });
+
+    status.value = issue.status;
+    card.appendChild(status);
+
+    // หน่วยงาน
+    const unitLabel = document.createElement('label');
+    unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
+    card.appendChild(unitLabel);
+
+    const unit = document.createElement('select');
+
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'กรุณาเลือกหน่วยงานที่รับผิดชอบ';
+    unit.appendChild(empty);
+
+    (units || []).forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      unit.appendChild(option);
+    });
+
+    unit.value = issue.assignedUnit || '';
+    card.appendChild(unit);
+
+    // หมายเหตุ
+    const noteLabel = document.createElement('label');
+    noteLabel.textContent = 'หมายเหตุ';
+    card.appendChild(noteLabel);
+
+    const note = document.createElement('textarea');
+    note.value = issue.staffNote || '';
+    card.appendChild(note);
+
+    // ปุ่มบันทึก
+    const save = document.createElement('button');
+
+    save.type = 'button';
+    save.className = 'action';
+    save.textContent = 'บันทึกการเปลี่ยนแปลง';
+
+    save.onclick = async () => {
+      if (!unit.value) {
+        alert('กรุณาเลือกหน่วยงานที่รับผิดชอบ');
+        unit.focus();
+        return;
+      }
+
+      save.disabled = true;
+      save.textContent = 'กำลังบันทึก...';
+
+      try {
+        const token = await getAdminIdToken();
+        if (!token) return;
+
+        const result = await postAPI({
+          action: 'adminUpdate',
+          idToken: token,
+          issueId: issue.issueId,
+          status: status.value,
+          assignedUnit: unit.value,
+          staffNote: note.value
+        });
+
+        if (!result.ok) throw new Error(result.message);
+
+        alert('บันทึกข้อมูลเรียบร้อยแล้ว');
+
+        $('reportContent').dataset.loaded = '';
+        await loadAdmin();
+
+      } catch (error) {
+        alert(error.message);
+
+      } finally {
+        save.disabled = false;
+        save.textContent = 'บันทึกการเปลี่ยนแปลง';
+      }
+    };
+
+    card.appendChild(save);
+    container.appendChild(card);
+  });
 }
 
-issues.forEach(issue=>{
-
-const card = document.createElement('div');
-card.className = 'admin-card';
-
-const title = document.createElement('h3');
-title.textContent = issue.issueId;
-card.appendChild(title);
-
-const info = document.createElement('p');
-
-info.textContent = 'ประเภท: '+issue.category+
-' | ผู้แจ้ง: '+issue.reporterName+
-' | หมู่บ้าน: '+issue.village;
-
-card.appendChild(info);
-
-const detail = document.createElement('p');
-
-detail.textContent = 'รายละเอียด: '+issue.detail+
-' | สถานที่: '+issue.location;
-
-card.appendChild(detail);
-
-// แสดงตำแหน่งบน Google Maps
-
-if(
-issue.latitude!==undefined &&
-issue.latitude!=='' &&
-issue.longitude!==undefined &&
-issue.longitude!==''
-){
-
-const mapLink = document.createElement('a');
-
-mapLink.className = 'map-link';
-mapLink.href = 'https://www.google.com/maps?q='+
-encodeURIComponent(issue.latitude+','+issue.longitude);
-
-mapLink.target = '_blank';
-mapLink.rel = 'noopener noreferrer';
-mapLink.textContent = '📍 ดูตำแหน่งบน Google Maps';
-
-card.appendChild(mapLink);
-
-}else{
-
-const noGPS = document.createElement('p');
-noGPS.className = 'small';
-noGPS.textContent = 'ไม่มีข้อมูลตำแหน่ง GPS';
-
-card.appendChild(noGPS);
-
-}
-
-// ปุ่มดูรูปภาพหลักฐาน
-
-const imageCount = Number(issue.imageCount || 0);
-
-if(imageCount>0){
-
-const imageButton = document.createElement('button');
-
-imageButton.type = 'button';
-imageButton.className = 'secondary-btn';
-imageButton.textContent = '🖼️ ดูรูปภาพหลักฐาน ('+imageCount+' รูป)';
-
-const imageContainer = document.createElement('div');
-imageContainer.className = 'admin-images';
-
-imageButton.onclick = ()=>{
-
-if(imageContainer.dataset.loaded==='true'){
-
-imageContainer.innerHTML = '';
-imageContainer.dataset.loaded = '';
-return;
-
-}
-
-viewAdminImages(issue.issueId,imageContainer,imageButton);
-imageContainer.dataset.loaded = 'true';
-
-};
-
-card.appendChild(imageButton);
-card.appendChild(imageContainer);
-
-}else{
-
-const noImage = document.createElement('p');
-noImage.className = 'small';
-noImage.textContent = 'ไม่มีรูปภาพหลักฐาน';
-
-card.appendChild(noImage);
-
-}
-
-// สถานะ
-
-const statusLabel = document.createElement('label');
-statusLabel.textContent = 'สถานะ';
-card.appendChild(statusLabel);
-
-const status = document.createElement('select');
-
-['รับเรื่องแล้ว','กำลังดำเนินการ','ดำเนินการเสร็จสิ้น'].forEach(value=>{
-
-const option = document.createElement('option');
-option.value = value;
-option.textContent = value;
-status.appendChild(option);
-
-});
-
-status.value = issue.status;
-card.appendChild(status);
-
-// หน่วยงาน
-
-const unitLabel = document.createElement('label');
-unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
-card.appendChild(unitLabel);
-
-const unit = document.createElement('select');
-
-const empty = document.createElement('option');
-empty.value = '';
-empty.textContent = 'กรุณาเลือกหน่วยงานที่รับผิดชอบ';
-unit.appendChild(empty);
-
-(units || []).forEach(value=>{
-
-const option = document.createElement('option');
-option.value = value;
-option.textContent = value;
-unit.appendChild(option);
-
-});
-
-unit.value = issue.assignedUnit || '';
-card.appendChild(unit);
-
-// หมายเหตุ
-
-const noteLabel = document.createElement('label');
-noteLabel.textContent = 'หมายเหตุ';
-card.appendChild(noteLabel);
-
-const note = document.createElement('textarea');
-note.value = issue.staffNote || '';
-card.appendChild(note);
-
-// ปุ่มบันทึก
-
-const save = document.createElement('button');
-
-save.type = 'button';
-save.className = 'action';
-save.textContent = 'บันทึกการเปลี่ยนแปลง';
-
-save.onclick = async()=>{
-
-if(!unit.value){
-alert('กรุณาเลือกหน่วยงานที่รับผิดชอบ');
-unit.focus();
-return;
-}
-
-save.disabled = true;
-save.textContent = 'กำลังบันทึก...';
-
-try{
-
-const token = await getAdminIdToken();
-
-if(!token)return;
-
-const result = await postAPI({
-
-action:'adminUpdate',
-idToken:token,
-issueId:issue.issueId,
-status:status.value,
-assignedUnit:unit.value,
-staffNote:note.value
-
-});
-
-if(!result.ok){
-throw new Error(result.message);
-}
-
-alert('บันทึกข้อมูลเรียบร้อยแล้ว');
-
-$('reportContent').dataset.loaded = '';
-
-await loadAdmin();
-
-}catch(error){
-
-alert(error.message);
-
-}finally{
-
-save.disabled = false;
-save.textContent = 'บันทึกการเปลี่ยนแปลง';
-
-}
-
-};
-
-card.appendChild(save);
-container.appendChild(card);
-
-});
-
-}
-
-// ------------------------------------
+// ==============================
 // รีเฟรชรายการแจ้งปัญหา
-// ------------------------------------
+// ==============================
 
-$('refreshAdminBtn').onclick = async()=>{
+$('refreshAdminBtn').onclick = async () => {
+  $('refreshAdminBtn').disabled = true;
 
-$('refreshAdminBtn').disabled = true;
+  try {
+    await loadAdmin();
 
-try{
+  } catch (error) {
+    $('adminMessage').style.color = 'red';
+    $('adminMessage').textContent = error.message;
 
-await loadAdmin();
-
-}catch(error){
-
-$('adminMessage').style.color = 'red';
-$('adminMessage').textContent = error.message;
-
-}finally{
-
-$('refreshAdminBtn').disabled = false;
-
-}
-
+  } finally {
+    $('refreshAdminBtn').disabled = false;
+  }
 };
 
-// ------------------------------------
+// ==============================
 // โหลดข้อมูลรายงานจาก Apps Script
-// ------------------------------------
+// ==============================
 
-async function loadAdminReport(){
+async function loadAdminReport() {
+  const button = $('refreshReportBtn');
 
-const button = $('refreshReportBtn');
+  button.disabled = true;
+  $('reportMessage').style.color = '#7135a5';
+  $('reportMessage').textContent = 'กำลังโหลดข้อมูลรายงาน...';
 
-button.disabled = true;
-$('reportMessage').style.color = '#7135a5';
-$('reportMessage').textContent = 'กำลังโหลดข้อมูลรายงาน...';
+  try {
+    const token = await getAdminIdToken();
+    if (!token) return;
 
-try{
+    const result = await postAPI({
+      action: 'adminReport',
+      idToken: token
+    });
 
-const token = await getAdminIdToken();
+    if (!result.ok) throw new Error(result.message);
 
-if(!token)return;
+    renderAdminReport(result);
+    $('reportContent').dataset.loaded = 'true';
 
-const result = await postAPI({
-action:'adminReport',
-idToken:token
-});
+    $('reportMessage').style.color = 'green';
+    $('reportMessage').textContent = 'โหลดรายงานสำเร็จ';
 
-if(!result.ok){
-throw new Error(result.message);
+  } catch (error) {
+    $('reportMessage').style.color = 'red';
+    $('reportMessage').textContent = 'โหลดรายงานไม่สำเร็จ: ' + error.message;
+    $('reportContent').dataset.loaded = '';
+
+  } finally {
+    button.disabled = false;
+  }
 }
 
-renderAdminReport(result);
-
-$('reportContent').dataset.loaded = 'true';
-
-$('reportMessage').style.color = 'green';
-$('reportMessage').textContent = 'โหลดรายงานสำเร็จ';
-
-}catch(error){
-
-$('reportMessage').style.color = 'red';
-$('reportMessage').textContent = 'โหลดรายงานไม่สำเร็จ: '+error.message;
-
-$('reportContent').dataset.loaded = '';
-
-}finally{
-
-button.disabled = false;
-
-}
-
-}
-
-// ------------------------------------
+// ==============================
 // สร้างแถวกราฟแท่งรายงาน
-// ------------------------------------
+// ==============================
 
-function createReportRows(data,total){
+function createReportRows(data, total) {
+  const container = document.createElement('div');
+  const entries = Object.entries(data || {});
 
-const container = document.createElement('div');
-const entries = Object.entries(data || {});
+  if (!entries.length) {
+    container.textContent = 'ไม่มีข้อมูล';
+    return container;
+  }
 
-if(!entries.length){
-container.textContent = 'ไม่มีข้อมูล';
-return container;
+  const maxValue = Math.max(
+    1,
+    ...entries.map(item => Number(item[1]) || 0)
+  );
+
+  entries.forEach(([name, value]) => {
+    const number = Number(value) || 0;
+
+    const row = document.createElement('div');
+    row.className = 'report-row';
+
+    const top = document.createElement('div');
+    top.className = 'report-row-top';
+
+    const label = document.createElement('span');
+    label.textContent = name;
+
+    const count = document.createElement('b');
+    count.textContent = number + ' รายการ';
+
+    top.appendChild(label);
+    top.appendChild(count);
+
+    const background = document.createElement('div');
+    background.className = 'bar-bg';
+
+    const bar = document.createElement('div');
+    bar.className = 'bar-fill';
+    bar.style.width = (number / maxValue * 100) + '%';
+
+    background.appendChild(bar);
+    row.appendChild(top);
+    row.appendChild(background);
+    container.appendChild(row);
+  });
+
+  return container;
 }
 
-const maxValue = Math.max(1,...entries.map(item=>Number(item[1]) || 0));
-
-entries.forEach(([name,value])=>{
-
-const number = Number(value) || 0;
-
-const row = document.createElement('div');
-row.className = 'report-row';
-
-const top = document.createElement('div');
-top.className = 'report-row-top';
-
-const label = document.createElement('span');
-label.textContent = name;
-
-const count = document.createElement('b');
-count.textContent = number+' รายการ';
-
-top.appendChild(label);
-top.appendChild(count);
-
-const background = document.createElement('div');
-background.className = 'bar-bg';
-
-const bar = document.createElement('div');
-bar.className = 'bar-fill';
-bar.style.width = (number/maxValue*100)+'%';
-
-background.appendChild(bar);
-row.appendChild(top);
-row.appendChild(background);
-container.appendChild(row);
-
-});
-
-return container;
-
-}
-
-// ------------------------------------
+// ==============================
 // แสดงผลรายงาน
-// ------------------------------------
+// ==============================
 
-function renderAdminReport(data){
+function renderAdminReport(data) {
+  const container = $('reportContent');
+  container.innerHTML = '';
 
-const container = $('reportContent');
-container.innerHTML = '';
+  const totalCard = document.createElement('div');
+  totalCard.className = 'report-card';
 
-const totalCard = document.createElement('div');
-totalCard.className = 'report-card';
+  const totalTitle = document.createElement('h3');
+  totalTitle.textContent = 'จำนวนเรื่องร้องเรียนทั้งหมด';
 
-const totalTitle = document.createElement('h3');
-totalTitle.textContent = 'จำนวนเรื่องร้องเรียนทั้งหมด';
+  const totalNumber = document.createElement('div');
+  totalNumber.className = 'total-number';
+  totalNumber.textContent = data.total || 0;
 
-const totalNumber = document.createElement('div');
-totalNumber.className = 'total-number';
-totalNumber.textContent = data.total || 0;
+  const totalLabel = document.createElement('div');
+  totalLabel.className = 'total-label';
+  totalLabel.textContent = 'รายการ';
 
-const totalLabel = document.createElement('div');
-totalLabel.className = 'total-label';
-totalLabel.textContent = 'รายการ';
+  totalCard.appendChild(totalTitle);
+  totalCard.appendChild(totalNumber);
+  totalCard.appendChild(totalLabel);
+  container.appendChild(totalCard);
 
-totalCard.appendChild(totalTitle);
-totalCard.appendChild(totalNumber);
-totalCard.appendChild(totalLabel);
-container.appendChild(totalCard);
+  // รายงานตามสถานะ
+  const statusCard = document.createElement('div');
+  statusCard.className = 'report-card';
 
-// รายงานตามสถานะ
+  const statusTitle = document.createElement('h3');
+  statusTitle.textContent = 'จำนวนเรื่องแยกตามสถานะ';
 
-const statusCard = document.createElement('div');
-statusCard.className = 'report-card';
+  statusCard.appendChild(statusTitle);
+  statusCard.appendChild(createReportRows(data.statuses, data.total));
+  container.appendChild(statusCard);
 
-const statusTitle = document.createElement('h3');
-statusTitle.textContent = 'จำนวนเรื่องแยกตามสถานะ';
+  // รายงานตามประเภทปัญหา
+  const categoryCard = document.createElement('div');
+  categoryCard.className = 'report-card';
 
-statusCard.appendChild(statusTitle);
-statusCard.appendChild(createReportRows(data.statuses,data.total));
-container.appendChild(statusCard);
+  const categoryTitle = document.createElement('h3');
+  categoryTitle.textContent = 'จำนวนเรื่องแยกตามประเภทปัญหา';
 
-// รายงานตามประเภทปัญหา
+  categoryCard.appendChild(categoryTitle);
+  categoryCard.appendChild(createReportRows(data.categories, data.total));
+  container.appendChild(categoryCard);
 
-const categoryCard = document.createElement('div');
-categoryCard.className = 'report-card';
+  // รายงานตามหมู่บ้าน
+  const villageCard = document.createElement('div');
+  villageCard.className = 'report-card';
 
-const categoryTitle = document.createElement('h3');
-categoryTitle.textContent = 'จำนวนเรื่องแยกตามประเภทปัญหา';
+  const villageTitle = document.createElement('h3');
+  villageTitle.textContent = 'จำนวนเรื่องแยกตามหมู่บ้าน';
 
-categoryCard.appendChild(categoryTitle);
-categoryCard.appendChild(createReportRows(data.categories,data.total));
-container.appendChild(categoryCard);
+  villageCard.appendChild(villageTitle);
+  villageCard.appendChild(createReportRows(data.villages, data.total));
+  container.appendChild(villageCard);
 
-// รายงานตามหมู่บ้าน
+  const updated = document.createElement('div');
+  updated.className = 'report-updated';
+  updated.textContent = 'ข้อมูลปรับปรุงล่าสุด: ' + (data.updatedAt || '-');
 
-const villageCard = document.createElement('div');
-villageCard.className = 'report-card';
-
-const villageTitle = document.createElement('h3');
-villageTitle.textContent = 'จำนวนเรื่องแยกตามหมู่บ้าน';
-
-villageCard.appendChild(villageTitle);
-villageCard.appendChild(createReportRows(data.villages,data.total));
-container.appendChild(villageCard);
-
-// วันที่ปรับปรุงข้อมูล
-
-const updated = document.createElement('div');
-updated.className = 'report-updated';
-updated.textContent = 'ข้อมูลปรับปรุงล่าสุด: '+(data.updatedAt || '-');
-
-container.appendChild(updated);
-
+  container.appendChild(updated);
 }
 
-// ------------------------------------
+// ==============================
 // ปุ่มรีเฟรชรายงาน
-// ------------------------------------
+// ==============================
 
 $('refreshReportBtn').onclick = loadAdminReport;
 
-// ------------------------------------
+// ==============================
 // เริ่มต้นระบบ
-// ------------------------------------
+// ==============================
 
 loadCategories();
 loadVillages();
 
-initializeLIFF().catch(error=>{
-console.error(error);
+initializeLIFF().catch(error => {
+  console.error(error);
 });
-
 </script>
 
 </body>
