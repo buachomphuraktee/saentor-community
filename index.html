@@ -1,10 +1,9 @@
 
 <!DOCTYPE html>
-<html lang="th">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ระบบแจ้งปัญหาชุมชน</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -61,8 +60,13 @@
       color: white;
     }
 
-    .section { display: none; }
-    .section.active { display: block; }
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
 
     label {
       display: block;
@@ -80,7 +84,9 @@
       font-family: inherit;
     }
 
-    textarea { min-height: 100px; }
+    textarea {
+      min-height: 100px;
+    }
 
     button.action {
       width: 100%;
@@ -190,6 +196,7 @@
       </form>
 
       <div id="message" class="message"></div>
+
     </div>
 
     <!-- ส่วนติดตามสถานะ -->
@@ -233,7 +240,9 @@
         <h3 class="section-title">ผลการตรวจสอบ</h3>
 
         <p><strong>เลขที่รับแจ้ง:</strong> <span id="resultId"></span></p>
+
         <p><strong>ประเภทปัญหา:</strong> <span id="resultCategory"></span></p>
+
         <p><strong>รายละเอียด:</strong> <span id="resultDetail"></span></p>
 
         <p>
@@ -242,10 +251,13 @@
         </p>
 
         <p><strong>หน่วยงานที่รับผิดชอบ:</strong> <span id="resultUnit"></span></p>
+
         <p><strong>หมายเหตุ:</strong> <span id="resultNote"></span></p>
+
         <p><strong>ปรับปรุงล่าสุด:</strong> <span id="resultUpdated"></span></p>
 
       </div>
+
     </div>
 
   </div>
@@ -254,12 +266,15 @@
 
   <script>
     // ตั้งค่าระบบ
+    const LIFF_ID = '2013390314-0QRpn2oa';
+
+    const LIFF_URL =
+      'https://liff.line.me/' + LIFF_ID;
+
     const API_URL =
       'https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfaKjG3Z0kLe4gd3iyLxBBuWVIqQ/exec';
 
-    const LIFF_ID = '2013390314-0QRpn2oa';
-    const LIFF_URL = 'https://liff.line.me/' + LIFF_ID;
-
+    // อ้างอิงองค์ประกอบหน้าเว็บ
     const categorySelect = document.getElementById('category');
     const issueForm = document.getElementById('issueForm');
     const submitBtn = document.getElementById('submitBtn');
@@ -279,7 +294,7 @@
     let lineDisplayName = '';
     let linePictureUrl = '';
 
-    // สลับแท็บ
+    // สลับหน้าแจ้งปัญหา
     reportTab.addEventListener('click', function() {
       reportTab.classList.add('active');
       trackTab.classList.remove('active');
@@ -288,6 +303,7 @@
       trackSection.classList.remove('active');
     });
 
+    // สลับหน้าติดตามสถานะ
     trackTab.addEventListener('click', function() {
       trackTab.classList.add('active');
       reportTab.classList.remove('active');
@@ -296,65 +312,43 @@
       reportSection.classList.remove('active');
     });
 
+    // ข้อความปุ่มส่งข้อมูล
     function getSubmitLabel() {
       return lineUserId
         ? 'ส่งข้อมูลแจ้งปัญหา'
         : 'ส่งข้อมูลแจ้งปัญหา (ไม่ผูก LINE)';
     }
 
-    // เชื่อมต่อ LINE LIFF
-    async function initializeLIFF() {
-      try {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'กำลังเชื่อมต่อ LINE...';
-
-        await liff.init({ liffId: LIFF_ID });
-
-        if (!liff.isLoggedIn()) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = getSubmitLabel();
-          messageEl.textContent = 'สามารถแจ้งปัญหาได้โดยไม่ผูก LINE';
-          messageEl.style.color = '#7135a5';
-          return;
-        }
-
-        const profile = await liff.getProfile();
-
-        lineUserId = profile.userId || '';
-        lineDisplayName = profile.displayName || '';
-        linePictureUrl = profile.pictureUrl || '';
-
-        messageEl.textContent =
-          'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
-
-        messageEl.style.color = 'green';
-
-      } catch (error) {
-        console.error('LIFF Error:', error);
-
-        messageEl.textContent =
-          'ไม่สามารถเชื่อมต่อ LINE ได้ แต่ยังสามารถแจ้งปัญหาได้';
-
-        messageEl.style.color = '#b45309';
-
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = getSubmitLabel();
-      }
+    // จำกัดเวลาการทำงาน
+    function withTimeout(promise, ms, label) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() =>
+            reject(new Error(
+              label + ' ใช้เวลานานเกิน ' + (ms / 1000) + ' วิ'
+            )), ms)
+        )
+      ]);
     }
 
-    // โหลดประเภทปัญหาจาก Apps Script
+    // โหลดประเภทปัญหาจาก Google Apps Script
     async function loadCategories() {
+      categorySelect.innerHTML =
+        '<option value="">กำลังโหลดข้อมูล...</option>';
+
       try {
         const response = await fetch(
           API_URL + '?action=categories'
         );
 
-        if (!response.ok) {
-          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
-        }
-
         const data = await response.json();
+
+        if (!data.ok) {
+          throw new Error(
+            data.message || 'โหลดข้อมูลไม่สำเร็จ'
+          );
+        }
 
         const list = Array.isArray(data.categories)
           ? data.categories
@@ -371,7 +365,10 @@
         });
 
         if (list.length === 0) {
-          throw new Error('ไม่พบประเภทปัญหาในฐานข้อมูล');
+          messageEl.textContent =
+            'ยังไม่มีประเภทปัญหาในระบบ';
+
+          messageEl.style.color = '#b45309';
         }
 
       } catch (error) {
@@ -387,7 +384,75 @@
       }
     }
 
-    // ส่งข้อมูลแจ้งปัญหา
+    // เชื่อมต่อ LINE LIFF
+    async function initializeLIFF() {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังเชื่อมต่อ LINE...';
+
+      try {
+        if (window.self !== window.top) {
+          messageEl.textContent =
+            'กรุณาเปิดระบบผ่าน LINE LIFF เพื่อเชื่อมต่อ LINE';
+
+          messageEl.style.color = '#b45309';
+
+          submitBtn.disabled = false;
+          submitBtn.textContent = getSubmitLabel();
+          return;
+        }
+
+        if (!window.liff) {
+          throw new Error('ไม่สามารถโหลด LINE LIFF SDK ได้');
+        }
+
+        await withTimeout(
+          liff.init({ liffId: LIFF_ID }),
+          15000,
+          'liff.init'
+        );
+
+        if (!liff.isLoggedIn()) {
+          messageEl.textContent = 'กำลังเข้าสู่ระบบ LINE...';
+
+          liff.login({
+            redirectUri: LIFF_URL
+          });
+
+          return;
+        }
+
+        const profile = await withTimeout(
+          liff.getProfile(),
+          15000,
+          'liff.getProfile'
+        );
+
+        lineUserId = profile.userId || '';
+        lineDisplayName = profile.displayName || '';
+        linePictureUrl = profile.pictureUrl || '';
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = getSubmitLabel();
+
+        messageEl.textContent =
+          'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
+
+        messageEl.style.color = 'green';
+
+      } catch (error) {
+        console.error('LIFF Error:', error);
+
+        messageEl.textContent =
+          'เชื่อมต่อ LINE ไม่สำเร็จ: ' + error.message;
+
+        messageEl.style.color = 'red';
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = getSubmitLabel();
+      }
+    }
+
+    // ส่งข้อมูลแจ้งปัญหาไปยัง Google Apps Script
     issueForm.addEventListener('submit', async function(event) {
       event.preventDefault();
 
@@ -407,14 +472,24 @@
         line_picture_url: linePictureUrl
       };
 
-      if (Object.values(form).slice(0, 6).some(value => !value)) {
-        messageEl.textContent = 'กรุณากรอกข้อมูลให้ครบทุกช่อง';
+      if (
+        !form.reporter_name ||
+        !form.phone ||
+        !form.category ||
+        !form.detail ||
+        !form.village ||
+        !form.location_text
+      ) {
+        messageEl.textContent =
+          'กรุณากรอกข้อมูลให้ครบทุกช่อง';
+
         messageEl.style.color = 'red';
         return;
       }
 
       submitBtn.disabled = true;
       submitBtn.textContent = 'กำลังบันทึก...';
+
       messageEl.textContent = '';
 
       try {
@@ -426,20 +501,17 @@
           body: JSON.stringify(form)
         });
 
-        if (!response.ok) {
-          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
-        }
-
         const result = await response.json();
 
         if (!result.ok) {
-          throw new Error(result.message || 'บันทึกข้อมูลไม่สำเร็จ');
+          throw new Error(
+            result.message || 'ไม่สามารถบันทึกข้อมูลได้'
+          );
         }
 
         messageEl.textContent =
-          (result.message || 'บันทึกสำเร็จ') +
-          ' เลขที่รับแจ้ง: ' +
-          (result.issueId || '-');
+          result.message +
+          ' เลขที่รับแจ้ง: ' + result.issueId;
 
         messageEl.style.color = 'green';
 
@@ -449,7 +521,7 @@
         console.error('Submit Error:', error);
 
         messageEl.textContent =
-          'เกิดข้อผิดพลาด: ' + error.message;
+          'ส่งข้อมูลไม่สำเร็จ: ' + error.message;
 
         messageEl.style.color = 'red';
 
@@ -459,7 +531,7 @@
       }
     });
 
-    // ค้นหาสถานะการแจ้งปัญหา
+    // ตรวจสอบสถานะการแจ้งปัญหา
     trackForm.addEventListener('submit', async function(event) {
       event.preventDefault();
 
@@ -483,11 +555,6 @@
           '&phone=' + encodeURIComponent(phone);
 
         const response = await fetch(url);
-
-        if (!response.ok) {
-          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
-        }
-
         const result = await response.json();
 
         if (!result.ok) {
@@ -521,7 +588,9 @@
 
         trackResult.style.display = 'block';
 
-        trackMessage.textContent = 'ค้นหาข้อมูลสำเร็จ';
+        trackMessage.textContent =
+          'ค้นหาข้อมูลสำเร็จ';
+
         trackMessage.style.color = 'green';
 
       } catch (error) {
