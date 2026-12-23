@@ -42,7 +42,6 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .bar-bg{height:12px;background:#eee8f5;border-radius:20px;overflow:hidden}
 .bar-fill{height:100%;background:#9563c5;border-radius:20px;min-width:0}
 .report-updated{text-align:center;color:#777;font-size:13px;margin-top:15px}
-
 #imagePreview{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 #imagePreview img{width:100px;height:100px;object-fit:cover;border-radius:10px;border:1px solid #d9c8ed}
 .image-item{position:relative}
@@ -52,7 +51,6 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .secondary-btn{width:100%;margin-top:10px;padding:11px;border:1px solid #d9c8ed;border-radius:9px;background:#f5f0fc;color:#7135a5;font-size:15px;cursor:pointer}
 .map-link{display:inline-block;margin-top:10px;color:#7135a5;font-weight:bold}
 .image-message{font-size:13px;margin-top:8px;color:#666}
-
 @media(max-width:480px){
 body{padding:10px}
 .container{padding:16px}
@@ -92,14 +90,14 @@ body{padding:10px}
 <textarea name="detail" required></textarea>
 
 <label>หมู่บ้าน</label>
-<input name="village" required>
+<select name="village" id="village" required>
+<option value="">กำลังโหลดข้อมูลหมู่บ้าน...</option>
+</select>
 
 <label>สถานที่เกิดปัญหา</label>
 <textarea name="location_text" required></textarea>
 
-<!-- ตำแหน่ง GPS -->
 <label>ตำแหน่ง GPS</label>
-
 <input type="hidden" name="latitude" id="latitude">
 <input type="hidden" name="longitude" id="longitude">
 
@@ -107,24 +105,12 @@ body{padding:10px}
 📍 ระบุตำแหน่งปัจจุบัน
 </button>
 
-<p id="gpsMessage" class="small">
-ยังไม่ได้ระบุตำแหน่ง GPS
-</p>
+<p id="gpsMessage" class="small">ยังไม่ได้ระบุตำแหน่ง GPS</p>
 
-<!-- รูปภาพหลักฐาน -->
 <label>รูปภาพหลักฐาน (สูงสุด 3 รูป)</label>
+<input type="file" id="issueImages" accept="image/jpeg,image/png,image/webp" multiple>
 
-<input
-type="file"
-id="issueImages"
-accept="image/jpeg,image/png,image/webp"
-multiple
->
-
-<p class="small">
-รองรับ JPG, PNG และ WEBP จำนวนไม่เกิน 3 รูป
-</p>
-
+<p class="small">รองรับ JPG, PNG และ WEBP จำนวนไม่เกิน 3 รูป</p>
 <div id="imagePreview"></div>
 <p id="imageMessage" class="image-message"></p>
 
@@ -143,17 +129,13 @@ multiple
 <h3>ติดตามสถานะการแจ้งปัญหา</h3>
 
 <form id="trackForm">
-
 <label>เลขที่รับแจ้ง</label>
 <input id="trackIssueId" required>
 
 <label>เบอร์โทรศัพท์</label>
 <input id="trackPhone" type="tel" required>
 
-<button type="submit" class="action" id="trackBtn">
-ตรวจสอบสถานะ
-</button>
-
+<button type="submit" class="action" id="trackBtn">ตรวจสอบสถานะ</button>
 </form>
 
 <div id="trackMessage" class="message"></div>
@@ -176,9 +158,7 @@ multiple
 
 <h3>ระบบจัดการรายการแจ้งปัญหา</h3>
 
-<p id="adminLoginInfo">
-กรุณาเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับสิทธิ์ผู้ดูแลระบบ
-</p>
+<p id="adminLoginInfo">กรุณาเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับสิทธิ์ผู้ดูแลระบบ</p>
 
 <button type="button" class="action" id="adminLoginBtn">
 เข้าสู่ระบบด้วย LINE
@@ -191,33 +171,19 @@ multiple
 <p id="adminWelcome"></p>
 
 <div class="admin-menu">
-<button type="button" id="adminIssuesBtn" class="active">
-รายการแจ้งปัญหา
-</button>
-<button type="button" id="adminReportsBtn">
-รายงานสรุปผล
-</button>
+<button type="button" id="adminIssuesBtn" class="active">รายการแจ้งปัญหา</button>
+<button type="button" id="adminReportsBtn">รายงานสรุปผล</button>
 </div>
 
 <div id="adminIssuesSection">
-
-<button type="button" class="action" id="refreshAdminBtn">
-รีเฟรชรายการแจ้งปัญหา
-</button>
-
+<button type="button" class="action" id="refreshAdminBtn">รีเฟรชรายการแจ้งปัญหา</button>
 <div id="adminList"></div>
-
 </div>
 
 <div id="adminReportsSection" class="hidden">
-
-<button type="button" class="action" id="refreshReportBtn">
-รีเฟรชรายงาน
-</button>
-
+<button type="button" class="action" id="refreshReportBtn">รีเฟรชรายงาน</button>
 <div id="reportMessage" class="message"></div>
 <div id="reportContent"></div>
-
 </div>
 
 </div>
@@ -249,15 +215,8 @@ function showSection(name){
 
 ['report','track','admin'].forEach(item=>{
 
-$(item+'Section').classList.toggle(
-'active',
-item === name
-);
-
-$(item+'Tab').classList.toggle(
-'active',
-item === name
-);
+$(item+'Section').classList.toggle('active',item===name);
+$(item+'Tab').classList.toggle('active',item===name);
 
 });
 
@@ -273,31 +232,15 @@ $('adminTab').onclick = ()=>showSection('admin');
 
 function showAdminPage(name){
 
-$('adminIssuesSection').classList.toggle(
-'hidden',
-name !== 'issues'
-);
+$('adminIssuesSection').classList.toggle('hidden',name!=='issues');
+$('adminReportsSection').classList.toggle('hidden',name!=='reports');
 
-$('adminReportsSection').classList.toggle(
-'hidden',
-name !== 'reports'
-);
-
-$('adminIssuesBtn').classList.toggle(
-'active',
-name === 'issues'
-);
-
-$('adminReportsBtn').classList.toggle(
-'active',
-name === 'reports'
-);
+$('adminIssuesBtn').classList.toggle('active',name==='issues');
+$('adminReportsBtn').classList.toggle('active',name==='reports');
 
 }
 
-$('adminIssuesBtn').onclick = ()=>{
-showAdminPage('issues');
-};
+$('adminIssuesBtn').onclick = ()=>showAdminPage('issues');
 
 $('adminReportsBtn').onclick = async()=>{
 
@@ -316,17 +259,10 @@ await loadAdminReport();
 async function postAPI(data){
 
 const response = await fetch(API_URL,{
-
 method:'POST',
-
-headers:{
-'Content-Type':'text/plain;charset=utf-8'
-},
-
+headers:{'Content-Type':'text/plain;charset=utf-8'},
 body:JSON.stringify(data),
-
 redirect:'follow'
-
 });
 
 return await response.json();
@@ -347,10 +283,7 @@ liffInitPromise = (async()=>{
 
 try{
 
-await liff.init({
-liffId:LIFF_ID
-});
-
+await liff.init({liffId:LIFF_ID});
 liffReady = true;
 
 if(liff.isLoggedIn()){
@@ -360,11 +293,8 @@ await updateLineProfile();
 }catch(error){
 
 console.error('LIFF initialization error:',error);
-
 $('message').style.color = 'red';
-$('message').textContent =
-'เชื่อมต่อ LINE ไม่สำเร็จ: '+error.message;
-
+$('message').textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ: '+error.message;
 throw error;
 
 }
@@ -388,8 +318,7 @@ lineDisplayName = profile.displayName || '';
 linePictureUrl = profile.pictureUrl || '';
 
 $('message').style.color = 'green';
-$('message').textContent =
-'เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
+$('message').textContent = 'เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
 
 }
 
@@ -402,30 +331,21 @@ function isTokenExpired(token){
 try{
 
 const parts = token.split('.');
+if(parts.length!==3)return true;
 
-if(parts.length !== 3){
-return true;
-}
+let payload = parts[1].replace(/-/g,'+').replace(/_/g,'/');
 
-let payload = parts[1];
-
-payload = payload
-.replace(/-/g,'+')
-.replace(/_/g,'/');
-
-while(payload.length % 4){
-payload += '=';
+while(payload.length%4){
+payload+='=';
 }
 
 const decoded = JSON.parse(atob(payload));
 
-if(!decoded.exp){
-return true;
-}
+if(!decoded.exp)return true;
 
 const currentTime = Math.floor(Date.now()/1000);
 
-return decoded.exp <= currentTime + 60;
+return decoded.exp<=currentTime+60;
 
 }catch(error){
 
@@ -446,10 +366,7 @@ await initializeLIFF();
 
 if(!liff.isLoggedIn()){
 
-liff.login({
-redirectUri:location.href
-});
-
+liff.login({redirectUri:location.href});
 return null;
 
 }
@@ -457,24 +374,15 @@ return null;
 const token = liff.getIDToken();
 
 if(!token){
-
-throw new Error(
-'ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่'
-);
-
+throw new Error('ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่');
 }
 
 if(isTokenExpired(token)){
 
-$('adminMessage').textContent =
-'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
+$('adminMessage').textContent = 'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
 
 liff.logout();
-
-liff.login({
-redirectUri:location.href
-});
-
+liff.login({redirectUri:location.href});
 return null;
 
 }
@@ -491,38 +399,80 @@ async function loadCategories(){
 
 try{
 
-const response = await fetch(
-API_URL+'?action=categories'
-);
-
+const response = await fetch(API_URL+'?action=categories');
 const data = await response.json();
 
 if(!data.ok){
-throw new Error(data.message);
+throw new Error(data.message || 'ไม่สามารถโหลดประเภทปัญหาได้');
 }
 
-$('category').innerHTML =
-'<option value="">เลือกประเภทปัญหา</option>';
+$('category').innerHTML = '<option value="">เลือกประเภทปัญหา</option>';
 
-data.categories.forEach(name=>{
+(data.categories || []).forEach(name=>{
 
 const option = document.createElement('option');
 option.value = name;
 option.textContent = name;
-
 $('category').appendChild(option);
 
 });
 
 }catch(error){
 
-$('category').innerHTML =
-'<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+$('category').innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+$('message').textContent = 'โหลดประเภทปัญหาไม่สำเร็จ: '+error.message;
+$('message').style.color = 'red';
 
-$('message').textContent =
-'โหลดประเภทปัญหาไม่สำเร็จ: '+error.message;
+}
+
+}
+
+// ------------------------------------
+// โหลดข้อมูลหมู่บ้าน
+// ------------------------------------
+
+async function loadVillages(){
+
+const select = $('village');
+
+try{
+
+select.innerHTML = '<option value="">กำลังโหลดข้อมูลหมู่บ้าน...</option>';
+
+const response = await fetch(API_URL+'?action=villages');
+const data = await response.json();
+
+if(!data.ok){
+throw new Error(data.message || 'ไม่สามารถโหลดข้อมูลหมู่บ้านได้');
+}
+
+select.innerHTML = '<option value="">เลือกหมู่บ้าน</option>';
+
+(data.villages || []).forEach(item=>{
+
+const option = document.createElement('option');
+
+option.value = item.villageName;
+option.textContent = 'หมู่ที่ '+item.moo+' '+item.villageName;
+
+select.appendChild(option);
+
+});
+
+if(!data.villages || data.villages.length===0){
+
+select.innerHTML = '<option value="">ยังไม่มีข้อมูลหมู่บ้าน</option>';
+
+}
+
+}catch(error){
+
+console.error('Village Error:',error);
+
+select.innerHTML = '<option value="">โหลดข้อมูลหมู่บ้านไม่สำเร็จ</option>';
 
 $('message').style.color = 'red';
+$('message').textContent = 'โหลดข้อมูลหมู่บ้านไม่สำเร็จ: '+error.message;
 
 }
 
@@ -539,9 +489,7 @@ const button = $('gpsBtn');
 if(!navigator.geolocation){
 
 $('gpsMessage').style.color = 'red';
-$('gpsMessage').textContent =
-'อุปกรณ์หรือเบราว์เซอร์ไม่รองรับ GPS';
-
+$('gpsMessage').textContent = 'อุปกรณ์หรือเบราว์เซอร์ไม่รองรับ GPS';
 return;
 
 }
@@ -550,8 +498,7 @@ button.disabled = true;
 button.textContent = 'กำลังค้นหาตำแหน่ง...';
 
 $('gpsMessage').style.color = '#7135a5';
-$('gpsMessage').textContent =
-'กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง';
+$('gpsMessage').textContent = 'กรุณาอนุญาตให้เข้าถึงตำแหน่งที่ตั้ง';
 
 navigator.geolocation.getCurrentPosition(
 
@@ -564,10 +511,8 @@ $('latitude').value = latitude;
 $('longitude').value = longitude;
 
 $('gpsMessage').style.color = 'green';
-
 $('gpsMessage').textContent =
-'ระบุตำแหน่งสำเร็จ: '+latitude.toFixed(6)+
-', '+longitude.toFixed(6);
+'ระบุตำแหน่งสำเร็จ: '+latitude.toFixed(6)+', '+longitude.toFixed(6);
 
 button.disabled = false;
 button.textContent = '📍 ระบุตำแหน่งปัจจุบัน';
@@ -578,11 +523,11 @@ error=>{
 
 let message = 'ไม่สามารถระบุตำแหน่งได้';
 
-if(error.code === 1){
+if(error.code===1){
 message = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง GPS';
-}else if(error.code === 2){
+}else if(error.code===2){
 message = 'ไม่พบตำแหน่งปัจจุบัน กรุณาลองใหม่';
-}else if(error.code === 3){
+}else if(error.code===3){
 message = 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่';
 }
 
@@ -594,11 +539,7 @@ button.textContent = '📍 ระบุตำแหน่งปัจจุบ�
 
 },
 
-{
-enableHighAccuracy:true,
-timeout:20000,
-maximumAge:0
-}
+{enableHighAccuracy:true,timeout:20000,maximumAge:0}
 
 );
 
@@ -617,40 +558,26 @@ const files = Array.from(this.files || []);
 $('imagePreview').innerHTML = '';
 $('imageMessage').textContent = '';
 
-if(files.length > 3){
+if(files.length>3){
 
 this.value = '';
-
 $('imageMessage').style.color = 'red';
-$('imageMessage').textContent =
-'แนบรูปภาพได้สูงสุด 3 รูปเท่านั้น';
-
+$('imageMessage').textContent = 'แนบรูปภาพได้สูงสุด 3 รูปเท่านั้น';
 selectedImageFiles = [];
-
 return;
 
 }
 
-const allowedTypes = [
-'image/jpeg',
-'image/png',
-'image/webp'
-];
+const allowedTypes = ['image/jpeg','image/png','image/webp'];
 
-const invalidFile = files.find(file=>
-!allowedTypes.includes(file.type)
-);
+const invalidFile = files.find(file=>!allowedTypes.includes(file.type));
 
 if(invalidFile){
 
 this.value = '';
-
 $('imageMessage').style.color = 'red';
-$('imageMessage').textContent =
-'รองรับเฉพาะไฟล์ JPG, PNG และ WEBP';
-
+$('imageMessage').textContent = 'รองรับเฉพาะไฟล์ JPG, PNG และ WEBP';
 selectedImageFiles = [];
-
 return;
 
 }
@@ -660,7 +587,6 @@ selectedImageFiles = files;
 files.forEach(file=>{
 
 const url = URL.createObjectURL(file);
-
 const item = document.createElement('div');
 item.className = 'image-item';
 
@@ -668,9 +594,7 @@ const img = document.createElement('img');
 img.src = url;
 img.alt = 'รูปภาพหลักฐาน';
 
-img.onload = ()=>{
-URL.revokeObjectURL(url);
-};
+img.onload = ()=>URL.revokeObjectURL(url);
 
 item.appendChild(img);
 $('imagePreview').appendChild(item);
@@ -678,8 +602,7 @@ $('imagePreview').appendChild(item);
 });
 
 $('imageMessage').style.color = 'green';
-$('imageMessage').textContent =
-'เลือกรูปภาพแล้ว '+files.length+' รูป';
+$('imageMessage').textContent = 'เลือกรูปภาพแล้ว '+files.length+' รูป';
 
 });
 
@@ -703,25 +626,20 @@ const maxDimension = 1280;
 let width = image.width;
 let height = image.height;
 
-if(width > maxDimension || height > maxDimension){
+if(width>maxDimension || height>maxDimension){
 
-const ratio = Math.min(
-maxDimension / width,
-maxDimension / height
-);
+const ratio = Math.min(maxDimension/width,maxDimension/height);
 
-width = Math.round(width * ratio);
-height = Math.round(height * ratio);
+width = Math.round(width*ratio);
+height = Math.round(height*ratio);
 
 }
 
 const canvas = document.createElement('canvas');
-
 canvas.width = width;
 canvas.height = height;
 
 const context = canvas.getContext('2d');
-
 context.drawImage(image,0,0,width,height);
 
 const data = canvas.toDataURL('image/jpeg',0.72);
@@ -729,26 +647,19 @@ const data = canvas.toDataURL('image/jpeg',0.72);
 URL.revokeObjectURL(url);
 
 const base64 = data.split(',')[1];
+const estimatedSize = Math.ceil(base64.length*3/4);
 
-const estimatedSize =
-Math.ceil(base64.length * 3 / 4);
+if(estimatedSize>1024*1024){
 
-if(estimatedSize > 1024 * 1024){
-
-reject(
-new Error('รูปภาพมีขนาดใหญ่เกิน 1 MB หลังบีบอัด')
-);
-
+reject(new Error('รูปภาพมีขนาดใหญ่เกิน 1 MB หลังบีบอัด'));
 return;
 
 }
 
 resolve({
-
 data:data,
 mimeType:'image/jpeg',
 name:file.name
-
 });
 
 }catch(error){
@@ -763,10 +674,7 @@ reject(error);
 image.onerror = ()=>{
 
 URL.revokeObjectURL(url);
-
-reject(
-new Error('ไม่สามารถอ่านไฟล์รูปภาพได้')
-);
+reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
 
 };
 
@@ -782,22 +690,16 @@ image.src = url;
 
 async function getCompressedImages(){
 
-if(!selectedImageFiles.length){
-return [];
-}
+if(!selectedImageFiles.length)return [];
 
-if(selectedImageFiles.length > 3){
+if(selectedImageFiles.length>3){
 throw new Error('แนบรูปภาพได้สูงสุด 3 รูป');
 }
 
 const images = [];
 
 for(const file of selectedImageFiles){
-
-const compressed = await compressImage(file);
-
-images.push(compressed);
-
+images.push(await compressImage(file));
 }
 
 return images;
@@ -820,8 +722,7 @@ $('latitude').value = '';
 $('longitude').value = '';
 
 $('gpsMessage').style.color = '#666';
-$('gpsMessage').textContent =
-'ยังไม่ได้ระบุตำแหน่ง GPS';
+$('gpsMessage').textContent = 'ยังไม่ได้ระบุตำแหน่ง GPS';
 
 }
 
@@ -833,10 +734,7 @@ $('issueForm').addEventListener('submit',async function(event){
 
 event.preventDefault();
 
-const raw = Object.fromEntries(
-new FormData(this).entries()
-);
-
+const raw = Object.fromEntries(new FormData(this).entries());
 const button = $('submitBtn');
 
 button.disabled = true;
@@ -850,12 +748,12 @@ const images = await getCompressedImages();
 
 const form = {
 
-reporter_name:raw.reporter_name.trim(),
-phone:raw.phone.trim(),
+reporter_name:String(raw.reporter_name || '').trim(),
+phone:String(raw.phone || '').trim(),
 category:raw.category,
-detail:raw.detail.trim(),
-village:raw.village.trim(),
-location_text:raw.location_text.trim(),
+detail:String(raw.detail || '').trim(),
+village:raw.village,
+location_text:String(raw.location_text || '').trim(),
 
 latitude:raw.latitude || '',
 longitude:raw.longitude || '',
@@ -873,13 +771,11 @@ button.textContent = 'กำลังบันทึกข้อมูล...';
 const result = await postAPI(form);
 
 if(!result.ok){
-throw new Error(result.message);
+throw new Error(result.message || 'บันทึกข้อมูลไม่สำเร็จ');
 }
 
 $('message').style.color = 'green';
-
-$('message').textContent =
-result.message+' เลขที่รับแจ้ง: '+result.issueId;
+$('message').textContent = result.message+' เลขที่รับแจ้ง: '+result.issueId;
 
 this.reset();
 clearSelectedImages();
@@ -887,9 +783,7 @@ clearSelectedImages();
 }catch(error){
 
 $('message').style.color = 'red';
-
-$('message').textContent =
-'ส่งข้อมูลไม่สำเร็จ: '+error.message;
+$('message').textContent = 'ส่งข้อมูลไม่สำเร็จ: '+error.message;
 
 }finally{
 
@@ -917,29 +811,23 @@ $('trackResult').style.display = 'none';
 
 try{
 
-const url =
-API_URL+
-'?action=track&issueId='+
-encodeURIComponent(issueId)+
-'&phone='+
-encodeURIComponent(phone);
+const url = API_URL+
+'?action=track&issueId='+encodeURIComponent(issueId)+
+'&phone='+encodeURIComponent(phone);
 
 const response = await fetch(url);
-
 const result = await response.json();
 
 if(!result.ok){
-throw new Error(result.message);
+throw new Error(result.message || 'ไม่พบข้อมูลการแจ้งปัญหา');
 }
 
 $('resultId').textContent = result.issueId || '-';
 $('resultCategory').textContent = result.category || '-';
 $('resultDetail').textContent = result.detail || '-';
 $('resultStatus').textContent = result.status || '-';
-$('resultUnit').textContent =
-result.assignedUnit || 'ยังไม่ได้ระบุ';
-$('resultNote').textContent =
-result.staffNote || 'ไม่มีหมายเหตุ';
+$('resultUnit').textContent = result.assignedUnit || 'ยังไม่ได้ระบุ';
+$('resultNote').textContent = result.staffNote || 'ไม่มีหมายเหตุ';
 $('resultUpdated').textContent = result.updatedAt || '-';
 
 $('trackResult').style.display = 'block';
@@ -966,18 +854,14 @@ $('trackBtn').disabled = false;
 $('adminLoginBtn').onclick = async()=>{
 
 $('adminLoginBtn').disabled = true;
-
 $('adminMessage').style.color = '#7135a5';
-$('adminMessage').textContent =
-'กำลังตรวจสอบบัญชี LINE...';
+$('adminMessage').textContent = 'กำลังตรวจสอบบัญชี LINE...';
 
 try{
 
 const token = await getAdminIdToken();
 
-if(!token){
-return;
-}
+if(!token)return;
 
 await loadAdmin(token);
 
@@ -998,18 +882,15 @@ $('adminLoginBtn').disabled = false;
 // โหลดรายการผู้ดูแลระบบ
 // ------------------------------------
 
-async function loadAdmin(token = null){
+async function loadAdmin(token=null){
 
-$('adminMessage').textContent =
-'กำลังตรวจสอบสิทธิ์...';
+$('adminMessage').textContent = 'กำลังตรวจสอบสิทธิ์...';
 
 if(!token){
 token = await getAdminIdToken();
 }
 
-if(!token){
-return;
-}
+if(!token)return;
 
 const result = await postAPI({
 action:'adminList',
@@ -1023,8 +904,7 @@ throw new Error(result.message);
 $('adminMessage').textContent = '';
 $('adminPanel').classList.remove('hidden');
 
-$('adminWelcome').textContent =
-'ผู้ดูแลระบบ: '+result.adminName;
+$('adminWelcome').textContent = 'ผู้ดูแลระบบ: '+result.adminName;
 
 renderAdminList(result.issues,result.units);
 
@@ -1038,23 +918,18 @@ async function viewAdminImages(issueId,container,button){
 
 button.disabled = true;
 button.textContent = 'กำลังโหลดรูปภาพ...';
-
 container.innerHTML = '';
 
 try{
 
 const token = await getAdminIdToken();
 
-if(!token){
-return;
-}
+if(!token)return;
 
 const result = await postAPI({
-
 action:'adminImages',
 idToken:token,
 issueId:issueId
-
 });
 
 if(!result.ok){
@@ -1062,22 +937,16 @@ throw new Error(result.message);
 }
 
 if(!result.images || !result.images.length){
-
 container.textContent = 'ไม่พบรูปภาพหลักฐาน';
 return;
-
 }
 
 result.images.forEach(image=>{
 
 const img = document.createElement('img');
 
-img.src =
-'data:'+(image.mimeType || 'image/jpeg')+
-';base64,'+image.data;
-
+img.src = 'data:'+(image.mimeType || 'image/jpeg')+';base64,'+image.data;
 img.alt = image.name || 'รูปภาพหลักฐาน';
-
 img.loading = 'lazy';
 
 container.appendChild(img);
@@ -1086,8 +955,7 @@ container.appendChild(img);
 
 }catch(error){
 
-container.textContent =
-'โหลดรูปภาพไม่สำเร็จ: '+error.message;
+container.textContent = 'โหลดรูปภาพไม่สำเร็จ: '+error.message;
 
 }finally{
 
@@ -1105,14 +973,11 @@ button.textContent = 'ดูรูปภาพหลักฐาน';
 function renderAdminList(issues,units){
 
 const container = $('adminList');
-
 container.innerHTML = '';
 
 if(!issues || !issues.length){
-
 container.textContent = 'ยังไม่มีรายการแจ้งปัญหา';
 return;
-
 }
 
 issues.forEach(issue=>{
@@ -1126,8 +991,7 @@ card.appendChild(title);
 
 const info = document.createElement('p');
 
-info.textContent =
-'ประเภท: '+issue.category+
+info.textContent = 'ประเภท: '+issue.category+
 ' | ผู้แจ้ง: '+issue.reporterName+
 ' | หมู่บ้าน: '+issue.village;
 
@@ -1135,25 +999,24 @@ card.appendChild(info);
 
 const detail = document.createElement('p');
 
-detail.textContent =
-'รายละเอียด: '+issue.detail+
+detail.textContent = 'รายละเอียด: '+issue.detail+
 ' | สถานที่: '+issue.location;
 
 card.appendChild(detail);
 
 // แสดงตำแหน่งบน Google Maps
+
 if(
-issue.latitude !== undefined &&
-issue.latitude !== '' &&
-issue.longitude !== undefined &&
-issue.longitude !== ''
+issue.latitude!==undefined &&
+issue.latitude!=='' &&
+issue.longitude!==undefined &&
+issue.longitude!==''
 ){
 
 const mapLink = document.createElement('a');
 
 mapLink.className = 'map-link';
-mapLink.href =
-'https://www.google.com/maps?q='+
+mapLink.href = 'https://www.google.com/maps?q='+
 encodeURIComponent(issue.latitude+','+issue.longitude);
 
 mapLink.target = '_blank';
@@ -1173,24 +1036,23 @@ card.appendChild(noGPS);
 }
 
 // ปุ่มดูรูปภาพหลักฐาน
+
 const imageCount = Number(issue.imageCount || 0);
 
-if(imageCount > 0){
+if(imageCount>0){
 
 const imageButton = document.createElement('button');
 
 imageButton.type = 'button';
 imageButton.className = 'secondary-btn';
-
-imageButton.textContent =
-'🖼️ ดูรูปภาพหลักฐาน ('+imageCount+' รูป)';
+imageButton.textContent = '🖼️ ดูรูปภาพหลักฐาน ('+imageCount+' รูป)';
 
 const imageContainer = document.createElement('div');
 imageContainer.className = 'admin-images';
 
 imageButton.onclick = ()=>{
 
-if(imageContainer.dataset.loaded === 'true'){
+if(imageContainer.dataset.loaded==='true'){
 
 imageContainer.innerHTML = '';
 imageContainer.dataset.loaded = '';
@@ -1198,12 +1060,7 @@ return;
 
 }
 
-viewAdminImages(
-issue.issueId,
-imageContainer,
-imageButton
-);
-
+viewAdminImages(issue.issueId,imageContainer,imageButton);
 imageContainer.dataset.loaded = 'true';
 
 };
@@ -1222,17 +1079,14 @@ card.appendChild(noImage);
 }
 
 // สถานะ
+
 const statusLabel = document.createElement('label');
 statusLabel.textContent = 'สถานะ';
 card.appendChild(statusLabel);
 
 const status = document.createElement('select');
 
-[
-'รับเรื่องแล้ว',
-'กำลังดำเนินการ',
-'ดำเนินการเสร็จสิ้น'
-].forEach(value=>{
+['รับเรื่องแล้ว','กำลังดำเนินการ','ดำเนินการเสร็จสิ้น'].forEach(value=>{
 
 const option = document.createElement('option');
 option.value = value;
@@ -1245,6 +1099,7 @@ status.value = issue.status;
 card.appendChild(status);
 
 // หน่วยงาน
+
 const unitLabel = document.createElement('label');
 unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
 card.appendChild(unitLabel);
@@ -1269,6 +1124,7 @@ unit.value = issue.assignedUnit || '';
 card.appendChild(unit);
 
 // หมายเหตุ
+
 const noteLabel = document.createElement('label');
 noteLabel.textContent = 'หมายเหตุ';
 card.appendChild(noteLabel);
@@ -1278,6 +1134,7 @@ note.value = issue.staffNote || '';
 card.appendChild(note);
 
 // ปุ่มบันทึก
+
 const save = document.createElement('button');
 
 save.type = 'button';
@@ -1287,11 +1144,9 @@ save.textContent = 'บันทึกการเปลี่ยนแปลง
 save.onclick = async()=>{
 
 if(!unit.value){
-
 alert('กรุณาเลือกหน่วยงานที่รับผิดชอบ');
 unit.focus();
 return;
-
 }
 
 save.disabled = true;
@@ -1301,9 +1156,7 @@ try{
 
 const token = await getAdminIdToken();
 
-if(!token){
-return;
-}
+if(!token)return;
 
 const result = await postAPI({
 
@@ -1380,7 +1233,6 @@ async function loadAdminReport(){
 const button = $('refreshReportBtn');
 
 button.disabled = true;
-
 $('reportMessage').style.color = '#7135a5';
 $('reportMessage').textContent = 'กำลังโหลดข้อมูลรายงาน...';
 
@@ -1388,15 +1240,11 @@ try{
 
 const token = await getAdminIdToken();
 
-if(!token){
-return;
-}
+if(!token)return;
 
 const result = await postAPI({
-
 action:'adminReport',
 idToken:token
-
 });
 
 if(!result.ok){
@@ -1413,8 +1261,7 @@ $('reportMessage').textContent = 'โหลดรายงานสำเร็�
 }catch(error){
 
 $('reportMessage').style.color = 'red';
-$('reportMessage').textContent =
-'โหลดรายงานไม่สำเร็จ: '+error.message;
+$('reportMessage').textContent = 'โหลดรายงานไม่สำเร็จ: '+error.message;
 
 $('reportContent').dataset.loaded = '';
 
@@ -1433,20 +1280,14 @@ button.disabled = false;
 function createReportRows(data,total){
 
 const container = document.createElement('div');
-
 const entries = Object.entries(data || {});
 
 if(!entries.length){
-
 container.textContent = 'ไม่มีข้อมูล';
 return container;
-
 }
 
-const maxValue = Math.max(
-1,
-...entries.map(item=>Number(item[1]) || 0)
-);
+const maxValue = Math.max(1,...entries.map(item=>Number(item[1]) || 0));
 
 entries.forEach(([name,value])=>{
 
@@ -1472,15 +1313,11 @@ background.className = 'bar-bg';
 
 const bar = document.createElement('div');
 bar.className = 'bar-fill';
-
-bar.style.width =
-(number / maxValue * 100)+'%';
+bar.style.width = (number/maxValue*100)+'%';
 
 background.appendChild(bar);
-
 row.appendChild(top);
 row.appendChild(background);
-
 container.appendChild(row);
 
 });
@@ -1515,10 +1352,10 @@ totalLabel.textContent = 'รายการ';
 totalCard.appendChild(totalTitle);
 totalCard.appendChild(totalNumber);
 totalCard.appendChild(totalLabel);
-
 container.appendChild(totalCard);
 
 // รายงานตามสถานะ
+
 const statusCard = document.createElement('div');
 statusCard.className = 'report-card';
 
@@ -1526,13 +1363,11 @@ const statusTitle = document.createElement('h3');
 statusTitle.textContent = 'จำนวนเรื่องแยกตามสถานะ';
 
 statusCard.appendChild(statusTitle);
-statusCard.appendChild(
-createReportRows(data.statuses,data.total)
-);
-
+statusCard.appendChild(createReportRows(data.statuses,data.total));
 container.appendChild(statusCard);
 
 // รายงานตามประเภทปัญหา
+
 const categoryCard = document.createElement('div');
 categoryCard.className = 'report-card';
 
@@ -1540,13 +1375,11 @@ const categoryTitle = document.createElement('h3');
 categoryTitle.textContent = 'จำนวนเรื่องแยกตามประเภทปัญหา';
 
 categoryCard.appendChild(categoryTitle);
-categoryCard.appendChild(
-createReportRows(data.categories,data.total)
-);
-
+categoryCard.appendChild(createReportRows(data.categories,data.total));
 container.appendChild(categoryCard);
 
 // รายงานตามหมู่บ้าน
+
 const villageCard = document.createElement('div');
 villageCard.className = 'report-card';
 
@@ -1554,18 +1387,14 @@ const villageTitle = document.createElement('h3');
 villageTitle.textContent = 'จำนวนเรื่องแยกตามหมู่บ้าน';
 
 villageCard.appendChild(villageTitle);
-villageCard.appendChild(
-createReportRows(data.villages,data.total)
-);
-
+villageCard.appendChild(createReportRows(data.villages,data.total));
 container.appendChild(villageCard);
 
 // วันที่ปรับปรุงข้อมูล
+
 const updated = document.createElement('div');
 updated.className = 'report-updated';
-
-updated.textContent =
-'ข้อมูลปรับปรุงล่าสุด: '+(data.updatedAt || '-');
+updated.textContent = 'ข้อมูลปรับปรุงล่าสุด: '+(data.updatedAt || '-');
 
 container.appendChild(updated);
 
@@ -1582,6 +1411,7 @@ $('refreshReportBtn').onclick = loadAdminReport;
 // ------------------------------------
 
 loadCategories();
+loadVillages();
 
 initializeLIFF().catch(error=>{
 console.error(error);
