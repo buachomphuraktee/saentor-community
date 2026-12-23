@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ระบบแจ้งปัญหาชุมชน</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;font-family:"Noto Sans Thai","Sarabun",Arial,sans-serif;background:#f5f0fc;color:#302344}
@@ -29,11 +30,16 @@ button:disabled{opacity:.6}
 .admin-card h3{color:#7135a5;margin-top:0}
 .small{font-size:13px;color:#666}
 .hidden{display:none!important}
-@media(max-width:480px){body{padding:10px}.container{padding:16px}}
+@media(max-width:480px){
+body{padding:10px}
+.container{padding:16px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <h2>ระบบแจ้งปัญหาชุมชน</h2>
 <p class="subtitle">องค์การบริหารส่วนตำบลแสนตอ</p>
 
@@ -45,37 +51,59 @@ button:disabled{opacity:.6}
 
 <!-- ประชาชนแจ้งปัญหา -->
 <div class="section active" id="reportSection">
+
 <form id="issueForm">
+
 <label>ชื่อผู้แจ้ง</label>
 <input name="reporter_name" required>
+
 <label>เบอร์โทรศัพท์</label>
 <input name="phone" type="tel" required>
+
 <label>ประเภทปัญหา</label>
 <select name="category" id="category" required>
 <option value="">กำลังโหลดข้อมูล...</option>
 </select>
+
 <label>รายละเอียดปัญหา</label>
 <textarea name="detail" required></textarea>
+
 <label>หมู่บ้าน</label>
 <input name="village" required>
+
 <label>สถานที่เกิดปัญหา</label>
 <textarea name="location_text" required></textarea>
-<button type="submit" class="action" id="submitBtn">ส่งข้อมูลแจ้งปัญหา</button>
+
+<button type="submit" class="action" id="submitBtn">
+ส่งข้อมูลแจ้งปัญหา
+</button>
+
 </form>
+
 <div id="message" class="message"></div>
 </div>
 
 <!-- ประชาชนติดตามสถานะ -->
 <div class="section" id="trackSection">
+
 <h3>ติดตามสถานะการแจ้งปัญหา</h3>
+
 <form id="trackForm">
+
 <label>เลขที่รับแจ้ง</label>
 <input id="trackIssueId" required>
+
 <label>เบอร์โทรศัพท์</label>
 <input id="trackPhone" type="tel" required>
-<button type="submit" class="action" id="trackBtn">ตรวจสอบสถานะ</button>
+
+<button type="submit" class="action" id="trackBtn">
+ตรวจสอบสถานะ
+</button>
+
 </form>
+
 <div id="trackMessage" class="message"></div>
+
 <div id="trackResult" class="result">
 <h3>ผลการตรวจสอบ</h3>
 <p><b>เลขที่รับแจ้ง:</b> <span id="resultId"></span></p>
@@ -86,282 +114,767 @@ button:disabled{opacity:.6}
 <p><b>หมายเหตุ:</b> <span id="resultNote"></span></p>
 <p><b>ปรับปรุงล่าสุด:</b> <span id="resultUpdated"></span></p>
 </div>
+
 </div>
 
 <!-- ผู้ดูแลระบบ -->
 <div class="section" id="adminSection">
+
 <h3>ระบบจัดการรายการแจ้งปัญหา</h3>
-<p id="adminLoginInfo">กรุณาเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับสิทธิ์ผู้ดูแลระบบ</p>
-<button type="button" class="action" id="adminLoginBtn">เข้าสู่ระบบด้วย LINE</button>
+
+<p id="adminLoginInfo">
+กรุณาเข้าสู่ระบบด้วยบัญชี LINE ที่ได้รับสิทธิ์ผู้ดูแลระบบ
+</p>
+
+<button type="button" class="action" id="adminLoginBtn">
+เข้าสู่ระบบด้วย LINE
+</button>
+
 <div id="adminMessage" class="message"></div>
 
 <div id="adminPanel" class="hidden">
+
 <p id="adminWelcome"></p>
-<button type="button" class="action" id="refreshAdminBtn">รีเฟรชรายการแจ้งปัญหา</button>
+
+<button type="button" class="action" id="refreshAdminBtn">
+รีเฟรชรายการแจ้งปัญหา
+</button>
+
 <div id="adminList"></div>
+
 </div>
 </div>
+
 </div>
 
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
 <script>
-const LIFF_ID='2013390314-0QRpn2oa';
-const API_URL='https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfaKjG3Z0kLe4gd3iyLxBBuWVIqQ/exec';
+const LIFF_ID = '2013390314-0QRpn2oa';
 
-let lineUserId='';
-let lineDisplayName='';
-let linePictureUrl='';
-let idToken='';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfaKjG3Z0kLe4gd3iyLxBBuWVIqQ/exec';
 
-const $=id=>document.getElementById(id);
+let lineUserId = '';
+let lineDisplayName = '';
+let linePictureUrl = '';
+
+const $ = id => document.getElementById(id);
+
+let liffReady = false;
+let liffInitPromise = null;
+
+// ------------------------------------
+// เปลี่ยนหน้า
+// ------------------------------------
 
 function showSection(name){
+
 ['report','track','admin'].forEach(item=>{
-$(item+'Section').classList.toggle('active',item===name);
-$(item+'Tab').classList.toggle('active',item===name);
+
+$(item+'Section').classList.toggle(
+'active',
+item === name
+);
+
+$(item+'Tab').classList.toggle(
+'active',
+item === name
+);
+
 });
+
 }
 
-$('reportTab').onclick=()=>showSection('report');
-$('trackTab').onclick=()=>showSection('track');
-$('adminTab').onclick=()=>showSection('admin');
+$('reportTab').onclick = ()=>showSection('report');
+$('trackTab').onclick = ()=>showSection('track');
+$('adminTab').onclick = ()=>showSection('admin');
+
+// ------------------------------------
+// เรียกใช้งาน Apps Script
+// ------------------------------------
 
 async function postAPI(data){
-const response=await fetch(API_URL,{
+
+const response = await fetch(API_URL,{
+
 method:'POST',
-headers:{'Content-Type':'text/plain;charset=utf-8'},
+
+headers:{
+'Content-Type':'text/plain;charset=utf-8'
+},
+
 body:JSON.stringify(data),
+
 redirect:'follow'
+
 });
+
 return await response.json();
+
 }
 
-async function loadCategories(){
-try{
-const response=await fetch(API_URL+'?action=categories');
-const data=await response.json();
-if(!data.ok)throw new Error(data.message);
-$('category').innerHTML='<option value="">เลือกประเภทปัญหา</option>';
-data.categories.forEach(name=>{
-const option=document.createElement('option');
-option.value=name;
-option.textContent=name;
-$('category').appendChild(option);
-});
-}catch(error){
-$('category').innerHTML='<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
-$('message').textContent='โหลดประเภทปัญหาไม่สำเร็จ: '+error.message;
-$('message').style.color='red';
-}
-}
+// ------------------------------------
+// เริ่มต้น LINE LIFF
+// ------------------------------------
 
 async function initializeLIFF(){
-try{
-await liff.init({liffId:LIFF_ID});
-if(!liff.isLoggedIn())return;
-const profile=await liff.getProfile();
-lineUserId=profile.userId||'';
-lineDisplayName=profile.displayName||'';
-linePictureUrl=profile.pictureUrl||'';
-idToken=liff.getIDToken()||'';
-$('message').textContent='เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
-$('message').style.color='green';
-}catch(error){
-console.error(error);
-}
+
+if(liffInitPromise){
+return liffInitPromise;
 }
 
-// ส่งข้อมูลแจ้งปัญหา
-$('issueForm').addEventListener('submit',async function(event){
-event.preventDefault();
-const raw=Object.fromEntries(new FormData(this).entries());
-const form={
-reporter_name:raw.reporter_name.trim(),
-phone:raw.phone.trim(),
-category:raw.category,
-detail:raw.detail.trim(),
-village:raw.village.trim(),
-location_text:raw.location_text.trim(),
-line_user_id:lineUserId,
-line_display_name:lineDisplayName,
-line_picture_url:linePictureUrl
-};
-$('submitBtn').disabled=true;
-$('submitBtn').textContent='กำลังบันทึก...';
-$('message').textContent='';
+liffInitPromise = (async()=>{
+
 try{
-const result=await postAPI(form);
-if(!result.ok)throw new Error(result.message);
-$('message').style.color='green';
-$('message').textContent=result.message+' เลขที่รับแจ้ง: '+result.issueId;
-this.reset();
-}catch(error){
-$('message').style.color='red';
-$('message').textContent='ส่งข้อมูลไม่สำเร็จ: '+error.message;
-}finally{
-$('submitBtn').disabled=false;
-$('submitBtn').textContent='ส่งข้อมูลแจ้งปัญหา';
-}
+
+await liff.init({
+liffId:LIFF_ID
 });
 
-// ติดตามสถานะ
-$('trackForm').addEventListener('submit',async function(event){
-event.preventDefault();
-const issueId=$('trackIssueId').value.trim();
-const phone=$('trackPhone').value.trim();
-$('trackBtn').disabled=true;
-$('trackMessage').textContent='';
-$('trackResult').style.display='none';
-try{
-const url=API_URL+'?action=track&issueId='+encodeURIComponent(issueId)+'&phone='+encodeURIComponent(phone);
-const response=await fetch(url);
-const result=await response.json();
-if(!result.ok)throw new Error(result.message);
-$('resultId').textContent=result.issueId||'-';
-$('resultCategory').textContent=result.category||'-';
-$('resultDetail').textContent=result.detail||'-';
-$('resultStatus').textContent=result.status||'-';
-$('resultUnit').textContent=result.assignedUnit||'ยังไม่ได้ระบุ';
-$('resultNote').textContent=result.staffNote||'ไม่มีหมายเหตุ';
-$('resultUpdated').textContent=result.updatedAt||'-';
-$('trackResult').style.display='block';
-$('trackMessage').style.color='green';
-$('trackMessage').textContent='ค้นหาข้อมูลสำเร็จ';
-}catch(error){
-$('trackMessage').style.color='red';
-$('trackMessage').textContent=error.message;
-}finally{
-$('trackBtn').disabled=false;
-}
-});
+liffReady = true;
 
-// เข้าสู่ระบบแอดมินด้วย LINE
-$('adminLoginBtn').onclick=async()=>{
-$('adminMessage').textContent='กำลังตรวจสอบบัญชี LINE...';
+if(liff.isLoggedIn()){
+
+await updateLineProfile();
+
+}
+
+}catch(error){
+
+console.error('LIFF initialization error:',error);
+
+$('message').style.color = 'red';
+$('message').textContent =
+'เชื่อมต่อ LINE ไม่สำเร็จ: '+error.message;
+
+throw error;
+
+}
+
+})();
+
+return liffInitPromise;
+
+}
+
+// ------------------------------------
+// อ่านข้อมูลโปรไฟล์ LINE
+// ------------------------------------
+
+async function updateLineProfile(){
+
+const profile = await liff.getProfile();
+
+lineUserId = profile.userId || '';
+lineDisplayName = profile.displayName || '';
+linePictureUrl = profile.pictureUrl || '';
+
+$('message').style.color = 'green';
+
+$('message').textContent =
+'เชื่อมต่อ LINE แล้ว: '+lineDisplayName;
+
+}
+
+// ------------------------------------
+// ตรวจสอบวันหมดอายุ ID Token
+// ------------------------------------
+
+function isTokenExpired(token){
+
 try{
-if(!window.liff)throw new Error('ไม่สามารถโหลด LINE LIFF ได้');
+
+const parts = token.split('.');
+
+if(parts.length !== 3){
+return true;
+}
+
+let payload = parts[1];
+
+payload = payload
+.replace(/-/g,'+')
+.replace(/_/g,'/');
+
+while(payload.length % 4){
+payload += '=';
+}
+
+const decoded = JSON.parse(atob(payload));
+
+if(!decoded.exp){
+return true;
+}
+
+// เผื่อเวลา 60 วินาทีก่อนหมดอายุ
+const currentTime = Math.floor(Date.now()/1000);
+
+return decoded.exp <= currentTime + 60;
+
+}catch(error){
+
+console.error('ตรวจสอบ Token ไม่สำเร็จ:',error);
+
+return true;
+
+}
+
+}
+
+// ------------------------------------
+// ขอ ID Token ใหม่ก่อนใช้งานระบบแอดมิน
+// ------------------------------------
+
+async function getAdminIdToken(){
+
+await initializeLIFF();
+
 if(!liff.isLoggedIn()){
-liff.login({redirectUri:location.href});
+
+liff.login({
+redirectUri:location.href
+});
+
+return null;
+
+}
+
+const token = liff.getIDToken();
+
+if(!token){
+
+throw new Error(
+'ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่'
+);
+
+}
+
+// ตรวจสอบว่า Token หมดอายุหรือใกล้หมดอายุหรือไม่
+if(isTokenExpired(token)){
+
+$('adminMessage').textContent =
+'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
+
+// ออกจากเซสชัน LIFF แล้วเข้าสู่ระบบใหม่
+liff.logout();
+
+liff.login({
+redirectUri:location.href
+});
+
+return null;
+
+}
+
+return token;
+
+}
+
+// ------------------------------------
+// โหลดประเภทปัญหา
+// ------------------------------------
+
+async function loadCategories(){
+
+try{
+
+const response = await fetch(
+API_URL+'?action=categories'
+);
+
+const data = await response.json();
+
+if(!data.ok){
+throw new Error(data.message);
+}
+
+$('category').innerHTML =
+'<option value="">เลือกประเภทปัญหา</option>';
+
+data.categories.forEach(name=>{
+
+const option = document.createElement('option');
+
+option.value = name;
+option.textContent = name;
+
+$('category').appendChild(option);
+
+});
+
+}catch(error){
+
+$('category').innerHTML =
+'<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+
+$('message').textContent =
+'โหลดประเภทปัญหาไม่สำเร็จ: '+error.message;
+
+$('message').style.color = 'red';
+
+}
+
+}
+
+// ------------------------------------
+// ส่งข้อมูลแจ้งปัญหา
+// ------------------------------------
+
+$('issueForm').addEventListener('submit',async function(event){
+
+event.preventDefault();
+
+const raw = Object.fromEntries(
+new FormData(this).entries()
+);
+
+const form = {
+
+reporter_name:raw.reporter_name.trim(),
+
+phone:raw.phone.trim(),
+
+category:raw.category,
+
+detail:raw.detail.trim(),
+
+village:raw.village.trim(),
+
+location_text:raw.location_text.trim(),
+
+line_user_id:lineUserId,
+
+line_display_name:lineDisplayName,
+
+line_picture_url:linePictureUrl
+
+};
+
+$('submitBtn').disabled = true;
+
+$('submitBtn').textContent = 'กำลังบันทึก...';
+
+$('message').textContent = '';
+
+try{
+
+const result = await postAPI(form);
+
+if(!result.ok){
+throw new Error(result.message);
+}
+
+$('message').style.color = 'green';
+
+$('message').textContent =
+result.message+' เลขที่รับแจ้ง: '+result.issueId;
+
+this.reset();
+
+}catch(error){
+
+$('message').style.color = 'red';
+
+$('message').textContent =
+'ส่งข้อมูลไม่สำเร็จ: '+error.message;
+
+}finally{
+
+$('submitBtn').disabled = false;
+
+$('submitBtn').textContent =
+'ส่งข้อมูลแจ้งปัญหา';
+
+}
+
+});
+
+// ------------------------------------
+// ติดตามสถานะ
+// ------------------------------------
+
+$('trackForm').addEventListener('submit',async function(event){
+
+event.preventDefault();
+
+const issueId = $('trackIssueId').value.trim();
+
+const phone = $('trackPhone').value.trim();
+
+$('trackBtn').disabled = true;
+
+$('trackMessage').textContent = '';
+
+$('trackResult').style.display = 'none';
+
+try{
+
+const url =
+API_URL+
+'?action=track&issueId='+
+encodeURIComponent(issueId)+
+'&phone='+
+encodeURIComponent(phone);
+
+const response = await fetch(url);
+
+const result = await response.json();
+
+if(!result.ok){
+throw new Error(result.message);
+}
+
+$('resultId').textContent = result.issueId || '-';
+
+$('resultCategory').textContent = result.category || '-';
+
+$('resultDetail').textContent = result.detail || '-';
+
+$('resultStatus').textContent = result.status || '-';
+
+$('resultUnit').textContent =
+result.assignedUnit || 'ยังไม่ได้ระบุ';
+
+$('resultNote').textContent =
+result.staffNote || 'ไม่มีหมายเหตุ';
+
+$('resultUpdated').textContent = result.updatedAt || '-';
+
+$('trackResult').style.display = 'block';
+
+$('trackMessage').style.color = 'green';
+
+$('trackMessage').textContent = 'ค้นหาข้อมูลสำเร็จ';
+
+}catch(error){
+
+$('trackMessage').style.color = 'red';
+
+$('trackMessage').textContent = error.message;
+
+}finally{
+
+$('trackBtn').disabled = false;
+
+}
+
+});
+
+// ------------------------------------
+// เข้าสู่ระบบผู้ดูแลระบบ
+// ------------------------------------
+
+$('adminLoginBtn').onclick = async()=>{
+
+$('adminLoginBtn').disabled = true;
+
+$('adminMessage').style.color = '#7135a5';
+
+$('adminMessage').textContent =
+'กำลังตรวจสอบบัญชี LINE...';
+
+try{
+
+const token = await getAdminIdToken();
+
+if(!token){
 return;
 }
-idToken=liff.getIDToken()||'';
-if(!idToken)throw new Error('ไม่พบ LINE ID Token กรุณาเปิดผ่าน LINE LIFF');
-await loadAdmin();
+
+await loadAdmin(token);
+
 }catch(error){
-$('adminMessage').style.color='red';
-$('adminMessage').textContent=error.message;
+
+$('adminMessage').style.color = 'red';
+
+$('adminMessage').textContent = error.message;
+
+}finally{
+
+$('adminLoginBtn').disabled = false;
+
 }
+
 };
 
-async function loadAdmin(){
-$('adminMessage').textContent='กำลังตรวจสอบสิทธิ์...';
-const result=await postAPI({
-action:'adminList',
-idToken:idToken
-});
-if(!result.ok)throw new Error(result.message);
-$('adminMessage').textContent='';
-$('adminPanel').classList.remove('hidden');
-$('adminWelcome').textContent='ผู้ดูแลระบบ: '+result.adminName;
-renderAdminList(result.issues,result.units);
+// ------------------------------------
+// โหลดรายการผู้ดูแลระบบ
+// ------------------------------------
+
+async function loadAdmin(token = null){
+
+$('adminMessage').textContent =
+'กำลังตรวจสอบสิทธิ์...';
+
+if(!token){
+
+token = await getAdminIdToken();
+
 }
+
+if(!token){
+return;
+}
+
+const result = await postAPI({
+
+action:'adminList',
+
+idToken:token
+
+});
+
+if(!result.ok){
+
+throw new Error(result.message);
+
+}
+
+$('adminMessage').textContent = '';
+
+$('adminPanel').classList.remove('hidden');
+
+$('adminWelcome').textContent =
+'ผู้ดูแลระบบ: '+result.adminName;
+
+renderAdminList(result.issues,result.units);
+
+}
+
+// ------------------------------------
+// แสดงรายการแจ้งปัญหาในหน้าแอดมิน
+// ------------------------------------
 
 function renderAdminList(issues,units){
-const container=$('adminList');
-container.innerHTML='';
-if(!issues.length){
-container.textContent='ยังไม่มีรายการแจ้งปัญหา';
+
+const container = $('adminList');
+
+container.innerHTML = '';
+
+if(!issues || !issues.length){
+
+container.textContent = 'ยังไม่มีรายการแจ้งปัญหา';
+
 return;
+
 }
+
 issues.forEach(issue=>{
-const card=document.createElement('div');
-card.className='admin-card';
-const title=document.createElement('h3');
-title.textContent=issue.issueId;
+
+const card = document.createElement('div');
+
+card.className = 'admin-card';
+
+// เลขที่รับแจ้ง
+const title = document.createElement('h3');
+
+title.textContent = issue.issueId;
+
 card.appendChild(title);
 
-const info=document.createElement('p');
-info.textContent='ประเภท: '+issue.category+' | ผู้แจ้ง: '+issue.reporterName+' | หมู่บ้าน: '+issue.village;
+// ข้อมูลรายการ
+const info = document.createElement('p');
+
+info.textContent =
+'ประเภท: '+issue.category+
+' | ผู้แจ้ง: '+issue.reporterName+
+' | หมู่บ้าน: '+issue.village;
+
 card.appendChild(info);
 
-const detail=document.createElement('p');
-detail.textContent='รายละเอียด: '+issue.detail+' | สถานที่: '+issue.location;
+// รายละเอียด
+const detail = document.createElement('p');
+
+detail.textContent =
+'รายละเอียด: '+issue.detail+
+' | สถานที่: '+issue.location;
+
 card.appendChild(detail);
 
-const statusLabel=document.createElement('label');
-statusLabel.textContent='สถานะ';
+// สถานะ
+const statusLabel = document.createElement('label');
+
+statusLabel.textContent = 'สถานะ';
+
 card.appendChild(statusLabel);
-const status=document.createElement('select');
-status.innerHTML='';
-['รับเรื่องแล้ว','กำลังดำเนินการ','ดำเนินการเสร็จสิ้น'].forEach(value=>{
-const option=document.createElement('option');
-option.value=value;
-option.textContent=value;
+
+const status = document.createElement('select');
+
+[
+'รับเรื่องแล้ว',
+'กำลังดำเนินการ',
+'ดำเนินการเสร็จสิ้น'
+].forEach(value=>{
+
+const option = document.createElement('option');
+
+option.value = value;
+
+option.textContent = value;
+
 status.appendChild(option);
+
 });
-status.value=issue.status;
+
+status.value = issue.status;
+
 card.appendChild(status);
 
-const unitLabel=document.createElement('label');
-unitLabel.textContent='หน่วยงานที่รับผิดชอบ';
+// หน่วยงานรับผิดชอบ
+const unitLabel = document.createElement('label');
+
+unitLabel.textContent = 'หน่วยงานที่รับผิดชอบ';
+
 card.appendChild(unitLabel);
-const unit=document.createElement('select');
-const empty=document.createElement('option');
-empty.value='';
-empty.textContent='ยังไม่ได้ระบุ';
+
+const unit = document.createElement('select');
+
+const empty = document.createElement('option');
+
+empty.value = '';
+
+empty.textContent = 'ยังไม่ได้ระบุ';
+
 unit.appendChild(empty);
-units.forEach(value=>{
-const option=document.createElement('option');
-option.value=value;
-option.textContent=value;
+
+(units || []).forEach(value=>{
+
+const option = document.createElement('option');
+
+option.value = value;
+
+option.textContent = value;
+
 unit.appendChild(option);
+
 });
-unit.value=issue.assignedUnit;
+
+unit.value = issue.assignedUnit || '';
+
 card.appendChild(unit);
 
-const noteLabel=document.createElement('label');
-noteLabel.textContent='หมายเหตุ';
+// หมายเหตุ
+const noteLabel = document.createElement('label');
+
+noteLabel.textContent = 'หมายเหตุ';
+
 card.appendChild(noteLabel);
-const note=document.createElement('textarea');
-note.value=issue.staffNote;
+
+const note = document.createElement('textarea');
+
+note.value = issue.staffNote || '';
+
 card.appendChild(note);
 
-const save=document.createElement('button');
-save.type='button';
-save.className='action';
-save.textContent='บันทึกการเปลี่ยนแปลง';
-save.onclick=async()=>{
-save.disabled=true;
+// ปุ่มบันทึก
+const save = document.createElement('button');
+
+save.type = 'button';
+
+save.className = 'action';
+
+save.textContent = 'บันทึกการเปลี่ยนแปลง';
+
+save.onclick = async()=>{
+
+save.disabled = true;
+
+save.textContent = 'กำลังบันทึก...';
+
 try{
-const result=await postAPI({
-action:'adminUpdate',
-idToken:idToken,
-issueId:issue.issueId,
-status:status.value,
-assignedUnit:unit.value,
-staffNote:note.value
-});
-if(!result.ok)throw new Error(result.message);
-alert('บันทึกข้อมูลเรียบร้อยแล้ว');
-await loadAdmin();
-}catch(error){
-alert(error.message);
-}finally{
-save.disabled=false;
-}
-};
-card.appendChild(save);
-container.appendChild(card);
-});
+
+// ขอ Token ใหม่ทุกครั้งก่อนบันทึก
+const token = await getAdminIdToken();
+
+if(!token){
+return;
 }
 
-$('refreshAdminBtn').onclick=async()=>{
-try{await loadAdmin();}
-catch(error){$('adminMessage').textContent=error.message;}
+const result = await postAPI({
+
+action:'adminUpdate',
+
+idToken:token,
+
+issueId:issue.issueId,
+
+status:status.value,
+
+assignedUnit:unit.value,
+
+staffNote:note.value
+
+});
+
+if(!result.ok){
+
+throw new Error(result.message);
+
+}
+
+alert('บันทึกข้อมูลเรียบร้อยแล้ว');
+
+await loadAdmin();
+
+}catch(error){
+
+alert(error.message);
+
+}finally{
+
+save.disabled = false;
+
+save.textContent = 'บันทึกการเปลี่ยนแปลง';
+
+}
+
 };
+
+card.appendChild(save);
+
+container.appendChild(card);
+
+});
+
+}
+
+// ------------------------------------
+// รีเฟรชรายการแจ้งปัญหา
+// ------------------------------------
+
+$('refreshAdminBtn').onclick = async()=>{
+
+$('refreshAdminBtn').disabled = true;
+
+try{
+
+await loadAdmin();
+
+}catch(error){
+
+$('adminMessage').style.color = 'red';
+
+$('adminMessage').textContent = error.message;
+
+}finally{
+
+$('refreshAdminBtn').disabled = false;
+
+}
+
+};
+
+// ------------------------------------
+// เริ่มต้นระบบ
+// ------------------------------------
 
 loadCategories();
-initializeLIFF();
+
+initializeLIFF().catch(error=>{
+console.error(error);
+});
+
 </script>
+
 </body>
 </html>
