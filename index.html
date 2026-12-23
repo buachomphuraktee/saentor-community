@@ -1,9 +1,11 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
-  <base target="_top">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบแจ้งปัญหาชุมชน</title>
+
   <style>
     * { box-sizing: border-box; }
 
@@ -51,6 +53,7 @@
       color: #7135a5;
       font-size: 15px;
       font-weight: bold;
+      cursor: pointer;
     }
 
     .tab.active {
@@ -58,13 +61,8 @@
       color: white;
     }
 
-    .section {
-      display: none;
-    }
-
-    .section.active {
-      display: block;
-    }
+    .section { display: none; }
+    .section.active { display: block; }
 
     label {
       display: block;
@@ -82,9 +80,7 @@
       font-family: inherit;
     }
 
-    textarea {
-      min-height: 100px;
-    }
+    textarea { min-height: 100px; }
 
     button.action {
       width: 100%;
@@ -194,7 +190,6 @@
       </form>
 
       <div id="message" class="message"></div>
-
     </div>
 
     <!-- ส่วนติดตามสถานะ -->
@@ -213,7 +208,7 @@
         <input
           type="text"
           id="trackIssueId"
-          placeholder="ตัวอย่าง ISS-20261224-001122-436"
+          placeholder="กรอกเลขที่รับแจ้ง"
           required
         >
 
@@ -238,9 +233,7 @@
         <h3 class="section-title">ผลการตรวจสอบ</h3>
 
         <p><strong>เลขที่รับแจ้ง:</strong> <span id="resultId"></span></p>
-
         <p><strong>ประเภทปัญหา:</strong> <span id="resultCategory"></span></p>
-
         <p><strong>รายละเอียด:</strong> <span id="resultDetail"></span></p>
 
         <p>
@@ -249,13 +242,10 @@
         </p>
 
         <p><strong>หน่วยงานที่รับผิดชอบ:</strong> <span id="resultUnit"></span></p>
-
         <p><strong>หมายเหตุ:</strong> <span id="resultNote"></span></p>
-
         <p><strong>ปรับปรุงล่าสุด:</strong> <span id="resultUpdated"></span></p>
 
       </div>
-
     </div>
 
   </div>
@@ -263,6 +253,13 @@
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
   <script>
+    // ตั้งค่าระบบ
+    const API_URL =
+      'https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfaKjG3Z0kLe4gd3iyLxBBuWVIqQ/exec';
+
+    const LIFF_ID = '2013390314-0QRpn2oa';
+    const LIFF_URL = 'https://liff.line.me/' + LIFF_ID;
+
     const categorySelect = document.getElementById('category');
     const issueForm = document.getElementById('issueForm');
     const submitBtn = document.getElementById('submitBtn');
@@ -278,19 +275,11 @@
     const reportSection = document.getElementById('reportSection');
     const trackSection = document.getElementById('trackSection');
 
-    const LIFF_ID = '2013390314-0QRpn2oa';
-    const LIFF_URL = 'https://liff.line.me/' + LIFF_ID;
-
-    const API_URL =
-      'https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfaKjG3Z0kLe4gd3iyLxBBuWVIqQ/exec';
-
-    const isInIframe = window.self !== window.top;
-
     let lineUserId = '';
     let lineDisplayName = '';
     let linePictureUrl = '';
 
-    // สลับหน้าแจ้งปัญหาและติดตามสถานะ
+    // สลับแท็บ
     reportTab.addEventListener('click', function() {
       reportTab.classList.add('active');
       trackTab.classList.remove('active');
@@ -313,92 +302,63 @@
         : 'ส่งข้อมูลแจ้งปัญหา (ไม่ผูก LINE)';
     }
 
-    function withTimeout(promise, ms, label) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) =>
-          setTimeout(
-            () => reject(
-              new Error(label + ' ใช้เวลานานเกิน ' + (ms / 1000) + ' วิ')
-            ),
-            ms
-          )
-        )
-      ]);
-    }
-
     // เชื่อมต่อ LINE LIFF
     async function initializeLIFF() {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'กำลังเชื่อมต่อ LINE...';
-
       try {
-        if (isInIframe) {
-          messageEl.innerHTML =
-            'หน้านี้ถูกฝังใน iframe ของ Apps Script จึงล็อกอิน LINE ในหน้านี้ไม่ได้ ' +
-            '<a href="' + LIFF_URL + '" target="_blank" rel="noopener">เปิดผ่าน LINE LIFF</a>';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังเชื่อมต่อ LINE...';
 
-          messageEl.style.color = '#b45309';
-          submitBtn.disabled = false;
-          submitBtn.textContent = getSubmitLabel();
-          return;
-        }
-
-        messageEl.textContent = 'กำลังเริ่มต้น LIFF...';
-
-        await withTimeout(
-          liff.init({ liffId: LIFF_ID }),
-          15000,
-          'liff.init'
-        );
+        await liff.init({ liffId: LIFF_ID });
 
         if (!liff.isLoggedIn()) {
-          messageEl.textContent = 'กำลังเข้าสู่ระบบ LINE...';
-          liff.login({ redirectUri: LIFF_URL });
+          submitBtn.disabled = false;
+          submitBtn.textContent = getSubmitLabel();
+          messageEl.textContent = 'สามารถแจ้งปัญหาได้โดยไม่ผูก LINE';
+          messageEl.style.color = '#7135a5';
           return;
         }
 
-        messageEl.textContent = 'กำลังดึงโปรไฟล์ LINE...';
-
-        const profile = await withTimeout(
-          liff.getProfile(),
-          15000,
-          'liff.getProfile'
-        );
+        const profile = await liff.getProfile();
 
         lineUserId = profile.userId || '';
         lineDisplayName = profile.displayName || '';
         linePictureUrl = profile.pictureUrl || '';
 
-        submitBtn.disabled = false;
-        submitBtn.textContent = getSubmitLabel();
+        messageEl.textContent =
+          'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
 
-        if (lineUserId) {
-          messageEl.textContent = 'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
-          messageEl.style.color = 'green';
-        }
+        messageEl.style.color = 'green';
 
       } catch (error) {
         console.error('LIFF Error:', error);
 
-        messageEl.innerHTML =
-          'เชื่อมต่อ LINE ไม่สำเร็จ: ' +
-          (error && error.message ? error.message : String(error)) +
-          ' — <a href="' + LIFF_URL + '" target="_blank" rel="noopener">เปิดผ่าน LINE LIFF</a>';
+        messageEl.textContent =
+          'ไม่สามารถเชื่อมต่อ LINE ได้ แต่ยังสามารถแจ้งปัญหาได้';
 
-        messageEl.style.color = 'red';
+        messageEl.style.color = '#b45309';
+
+      } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = getSubmitLabel();
       }
     }
 
-    // โหลดประเภทปัญหา
-    google.script.run
-      .withSuccessHandler(function(data) {
-        const list =
-          (data && Array.isArray(data.categories))
-            ? data.categories
-            : [];
+    // โหลดประเภทปัญหาจาก Apps Script
+    async function loadCategories() {
+      try {
+        const response = await fetch(
+          API_URL + '?action=categories'
+        );
+
+        if (!response.ok) {
+          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        }
+
+        const data = await response.json();
+
+        const list = Array.isArray(data.categories)
+          ? data.categories
+          : [];
 
         categorySelect.innerHTML =
           '<option value="">เลือกประเภทปัญหา</option>';
@@ -411,26 +371,24 @@
         });
 
         if (list.length === 0) {
-          messageEl.textContent =
-            'ยังไม่มีหมวดหมู่ที่เปิดใช้งานในชีต Categories';
-
-          messageEl.style.color = '#b45309';
+          throw new Error('ไม่พบประเภทปัญหาในฐานข้อมูล');
         }
-      })
-      .withFailureHandler(function(error) {
+
+      } catch (error) {
+        console.error('Category Error:', error);
+
         categorySelect.innerHTML =
           '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
 
         messageEl.textContent =
-          'โหลดประเภทปัญหาไม่สำเร็จ: ' +
-          (error && error.message ? error.message : error);
+          'โหลดประเภทปัญหาไม่สำเร็จ: ' + error.message;
 
         messageEl.style.color = 'red';
-      })
-      .getFormData();
+      }
+    }
 
     // ส่งข้อมูลแจ้งปัญหา
-    issueForm.addEventListener('submit', function(event) {
+    issueForm.addEventListener('submit', async function(event) {
       event.preventDefault();
 
       const raw = Object.fromEntries(
@@ -449,14 +407,7 @@
         line_picture_url: linePictureUrl
       };
 
-      if (
-        !form.reporter_name ||
-        !form.phone ||
-        !form.category ||
-        !form.detail ||
-        !form.village ||
-        !form.location_text
-      ) {
+      if (Object.values(form).slice(0, 6).some(value => !value)) {
         messageEl.textContent = 'กรุณากรอกข้อมูลให้ครบทุกช่อง';
         messageEl.style.color = 'red';
         return;
@@ -465,33 +416,47 @@
       submitBtn.disabled = true;
       submitBtn.textContent = 'กำลังบันทึก...';
       messageEl.textContent = '';
-      messageEl.style.color = '';
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          messageEl.textContent =
-            (result && result.message ? result.message : 'บันทึกสำเร็จ') +
-            ' เลขที่รับแจ้ง: ' +
-            (result && result.issueId ? result.issueId : '-');
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(form)
+        });
 
-          messageEl.style.color = 'green';
+        if (!response.ok) {
+          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        }
 
-          issueForm.reset();
+        const result = await response.json();
 
-          submitBtn.disabled = false;
-          submitBtn.textContent = getSubmitLabel();
-        })
-        .withFailureHandler(function(error) {
-          messageEl.textContent =
-            'เกิดข้อผิดพลาด: ' +
-            (error && error.message ? error.message : error);
+        if (!result.ok) {
+          throw new Error(result.message || 'บันทึกข้อมูลไม่สำเร็จ');
+        }
 
-          messageEl.style.color = 'red';
+        messageEl.textContent =
+          (result.message || 'บันทึกสำเร็จ') +
+          ' เลขที่รับแจ้ง: ' +
+          (result.issueId || '-');
 
-          submitBtn.disabled = false;
-          submitBtn.textContent = getSubmitLabel();
-        })
-        .submitIssue(form);
+        messageEl.style.color = 'green';
+
+        issueForm.reset();
+
+      } catch (error) {
+        console.error('Submit Error:', error);
+
+        messageEl.textContent =
+          'เกิดข้อผิดพลาด: ' + error.message;
+
+        messageEl.style.color = 'red';
+
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = getSubmitLabel();
+      }
     });
 
     // ค้นหาสถานะการแจ้งปัญหา
@@ -518,6 +483,11 @@
           '&phone=' + encodeURIComponent(phone);
 
         const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        }
+
         const result = await response.json();
 
         if (!result.ok) {
@@ -550,16 +520,17 @@
           result.updatedAt || '-';
 
         trackResult.style.display = 'block';
+
         trackMessage.textContent = 'ค้นหาข้อมูลสำเร็จ';
         trackMessage.style.color = 'green';
 
       } catch (error) {
+        console.error('Track Error:', error);
+
         trackMessage.textContent =
-          'ไม่สามารถค้นหาข้อมูลได้ กรุณาลองใหม่อีกครั้ง';
+          'ไม่สามารถค้นหาข้อมูลได้: ' + error.message;
 
         trackMessage.style.color = 'red';
-
-        console.error('Track Error:', error);
 
       } finally {
         trackBtn.disabled = false;
@@ -567,7 +538,10 @@
       }
     });
 
+    // เริ่มต้นระบบ
+    loadCategories();
     initializeLIFF();
+
   </script>
 </body>
 </html>
