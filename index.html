@@ -318,11 +318,11 @@ return true;
 
 }
 
+}
+
 // ------------------------------------
 // ขอ ID Token ใหม่ก่อนใช้งานระบบแอดมิน
 // ------------------------------------
-
-}
 
 async function getAdminIdToken(){
 
@@ -639,48 +639,6 @@ renderAdminList(result.issues,result.units);
 }
 
 // ------------------------------------
-// เลือกผู้รับผิดชอบตามประเภทปัญหา
-// ------------------------------------
-
-function getSuggestedUnit(category, units){
-
-const unitMap = {
-
-'ไฟฟ้าส่องสว่างสาธารณะ':
-'ผู้รับผิดชอบงานไฟฟ้า',
-
-'ถนนชำรุดหรือเป็นหลุมเป็นบ่อ':
-'ผู้รับผิดชอบงานถนน',
-
-'ท่อระบายน้ำอุดตัน':
-'ผู้รับผิดชอบงานระบายน้ำ',
-
-'น้ำประปาไม่ไหลหรือรั่ว':
-'ผู้รับผิดชอบงานประปา',
-
-'ขยะตกค้างหรือจุดทิ้งไม่เหมาะสม':
-'ผู้รับผิดชอบงานสิ่งแวดล้อม',
-
-'ต้นไม้หักโค่นกีดขวางทาง':
-'ผู้รับผิดชอบงานต้นไม้และสิ่งกีดขวาง',
-
-'เสียงดังหรือเหตุรำคาญ':
-'ผู้รับผิดชอบงานเหตุรำคาญ',
-
-'อื่น ๆ':
-'ผู้ดูแลระบบพิจารณามอบหมาย'
-
-};
-
-const suggested = unitMap[category] || '';
-
-return (units || []).includes(suggested)
-? suggested
-: '';
-
-}
-
-// ------------------------------------
 // แสดงรายการแจ้งปัญหาในหน้าแอดมิน
 // ------------------------------------
 
@@ -762,7 +720,7 @@ card.appendChild(status);
 // หน่วยงานรับผิดชอบ
 const unitLabel = document.createElement('label');
 
-unitLabel.textContent = 'หน่วยงานที่รับผิดชอบ';
+unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
 
 card.appendChild(unitLabel);
 
@@ -772,7 +730,7 @@ const empty = document.createElement('option');
 
 empty.value = '';
 
-empty.textContent = 'ยังไม่ได้ระบุ';
+empty.textContent = 'กรุณาเลือกหน่วยงานที่รับผิดชอบ';
 
 unit.appendChild(empty);
 
@@ -788,9 +746,8 @@ unit.appendChild(option);
 
 });
 
-// ใช้หน่วยงานเดิมก่อน หากยังไม่มีจึงเลือกตามประเภทปัญหา
-unit.value = issue.assignedUnit ||
-getSuggestedUnit(issue.category, units);
+// แสดงหน่วยงานที่เคยบันทึกไว้ หรือรอให้แอดมินเลือกเอง
+unit.value = issue.assignedUnit || '';
 
 card.appendChild(unit);
 
@@ -817,6 +774,16 @@ save.className = 'action';
 save.textContent = 'บันทึกการเปลี่ยนแปลง';
 
 save.onclick = async()=>{
+
+if(!unit.value){
+
+alert('กรุณาเลือกหน่วยงานที่รับผิดชอบ');
+
+unit.focus();
+
+return;
+
+}
 
 save.disabled = true;
 
