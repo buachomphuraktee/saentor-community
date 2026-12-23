@@ -306,7 +306,6 @@ if(!decoded.exp){
 return true;
 }
 
-// เผื่อเวลา 60 วินาทีก่อนหมดอายุ
 const currentTime = Math.floor(Date.now()/1000);
 
 return decoded.exp <= currentTime + 60;
@@ -319,11 +318,11 @@ return true;
 
 }
 
-}
-
 // ------------------------------------
 // ขอ ID Token ใหม่ก่อนใช้งานระบบแอดมิน
 // ------------------------------------
+
+}
 
 async function getAdminIdToken(){
 
@@ -349,13 +348,11 @@ throw new Error(
 
 }
 
-// ตรวจสอบว่า Token หมดอายุหรือใกล้หมดอายุหรือไม่
 if(isTokenExpired(token)){
 
 $('adminMessage').textContent =
 'เซสชัน LINE หมดอายุ กำลังเข้าสู่ระบบใหม่...';
 
-// ออกจากเซสชัน LIFF แล้วเข้าสู่ระบบใหม่
 liff.logout();
 
 liff.login({
@@ -642,6 +639,48 @@ renderAdminList(result.issues,result.units);
 }
 
 // ------------------------------------
+// เลือกผู้รับผิดชอบตามประเภทปัญหา
+// ------------------------------------
+
+function getSuggestedUnit(category, units){
+
+const unitMap = {
+
+'ไฟฟ้าส่องสว่างสาธารณะ':
+'ผู้รับผิดชอบงานไฟฟ้า',
+
+'ถนนชำรุดหรือเป็นหลุมเป็นบ่อ':
+'ผู้รับผิดชอบงานถนน',
+
+'ท่อระบายน้ำอุดตัน':
+'ผู้รับผิดชอบงานระบายน้ำ',
+
+'น้ำประปาไม่ไหลหรือรั่ว':
+'ผู้รับผิดชอบงานประปา',
+
+'ขยะตกค้างหรือจุดทิ้งไม่เหมาะสม':
+'ผู้รับผิดชอบงานสิ่งแวดล้อม',
+
+'ต้นไม้หักโค่นกีดขวางทาง':
+'ผู้รับผิดชอบงานต้นไม้และสิ่งกีดขวาง',
+
+'เสียงดังหรือเหตุรำคาญ':
+'ผู้รับผิดชอบงานเหตุรำคาญ',
+
+'อื่น ๆ':
+'ผู้ดูแลระบบพิจารณามอบหมาย'
+
+};
+
+const suggested = unitMap[category] || '';
+
+return (units || []).includes(suggested)
+? suggested
+: '';
+
+}
+
+// ------------------------------------
 // แสดงรายการแจ้งปัญหาในหน้าแอดมิน
 // ------------------------------------
 
@@ -749,7 +788,9 @@ unit.appendChild(option);
 
 });
 
-unit.value = issue.assignedUnit || '';
+// ใช้หน่วยงานเดิมก่อน หากยังไม่มีจึงเลือกตามประเภทปัญหา
+unit.value = issue.assignedUnit ||
+getSuggestedUnit(issue.category, units);
 
 card.appendChild(unit);
 
@@ -783,7 +824,6 @@ save.textContent = 'กำลังบันทึก...';
 
 try{
 
-// ขอ Token ใหม่ทุกครั้งก่อนบันทึก
 const token = await getAdminIdToken();
 
 if(!token){
