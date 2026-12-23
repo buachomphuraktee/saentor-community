@@ -30,6 +30,18 @@ button:disabled{opacity:.6}
 .admin-card h3{color:#7135a5;margin-top:0}
 .small{font-size:13px;color:#666}
 .hidden{display:none!important}
+.admin-menu{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.admin-menu button{flex:1;min-width:130px;padding:12px;border:1px solid #d9c8ed;border-radius:10px;background:#f5f0fc;color:#7135a5;font-weight:bold;cursor:pointer}
+.admin-menu button.active{background:#7135a5;color:white}
+.report-card{border:1px solid #e4d8f0;border-radius:12px;padding:16px;margin:12px 0;background:#fff}
+.report-card h3{margin:0 0 12px;color:#7135a5}
+.total-number{font-size:36px;font-weight:bold;color:#7135a5;text-align:center}
+.total-label{text-align:center;color:#666}
+.report-row{margin:13px 0}
+.report-row-top{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}
+.bar-bg{height:12px;background:#eee8f5;border-radius:20px;overflow:hidden}
+.bar-fill{height:100%;background:#9563c5;border-radius:20px;min-width:0}
+.report-updated{text-align:center;color:#777;font-size:13px;margin-top:15px}
 @media(max-width:480px){
 body{padding:10px}
 .container{padding:16px}
@@ -136,11 +148,36 @@ body{padding:10px}
 
 <p id="adminWelcome"></p>
 
+<div class="admin-menu">
+<button type="button" id="adminIssuesBtn" class="active">
+รายการแจ้งปัญหา
+</button>
+<button type="button" id="adminReportsBtn">
+รายงานสรุปผล
+</button>
+</div>
+
+<div id="adminIssuesSection">
+
 <button type="button" class="action" id="refreshAdminBtn">
 รีเฟรชรายการแจ้งปัญหา
 </button>
 
 <div id="adminList"></div>
+
+</div>
+
+<div id="adminReportsSection" class="hidden">
+
+<button type="button" class="action" id="refreshReportBtn">
+รีเฟรชรายงาน
+</button>
+
+<div id="reportMessage" class="message"></div>
+
+<div id="reportContent"></div>
+
+</div>
 
 </div>
 </div>
@@ -164,7 +201,7 @@ let liffReady = false;
 let liffInitPromise = null;
 
 // ------------------------------------
-// เปลี่ยนหน้า
+// เปลี่ยนหน้าหลัก
 // ------------------------------------
 
 function showSection(name){
@@ -188,6 +225,50 @@ item === name
 $('reportTab').onclick = ()=>showSection('report');
 $('trackTab').onclick = ()=>showSection('track');
 $('adminTab').onclick = ()=>showSection('admin');
+
+// ------------------------------------
+// เปลี่ยนหน้าย่อยในระบบแอดมิน
+// ------------------------------------
+
+function showAdminPage(name){
+
+$('adminIssuesSection').classList.toggle(
+'hidden',
+name !== 'issues'
+);
+
+$('adminReportsSection').classList.toggle(
+'hidden',
+name !== 'reports'
+);
+
+$('adminIssuesBtn').classList.toggle(
+'active',
+name === 'issues'
+);
+
+$('adminReportsBtn').classList.toggle(
+'active',
+name === 'reports'
+);
+
+}
+
+$('adminIssuesBtn').onclick = ()=>{
+showAdminPage('issues');
+};
+
+$('adminReportsBtn').onclick = async()=>{
+
+showAdminPage('reports');
+
+if(!$('reportContent').dataset.loaded){
+
+await loadAdminReport();
+
+}
+
+};
 
 // ------------------------------------
 // เรียกใช้งาน Apps Script
@@ -321,7 +402,7 @@ return true;
 }
 
 // ------------------------------------
-// ขอ ID Token ใหม่ก่อนใช้งานระบบแอดมิน
+// ขอ ID Token ก่อนใช้งานระบบแอดมิน
 // ------------------------------------
 
 async function getAdminIdToken(){
@@ -428,29 +509,19 @@ new FormData(this).entries()
 const form = {
 
 reporter_name:raw.reporter_name.trim(),
-
 phone:raw.phone.trim(),
-
 category:raw.category,
-
 detail:raw.detail.trim(),
-
 village:raw.village.trim(),
-
 location_text:raw.location_text.trim(),
-
 line_user_id:lineUserId,
-
 line_display_name:lineDisplayName,
-
 line_picture_url:linePictureUrl
 
 };
 
 $('submitBtn').disabled = true;
-
 $('submitBtn').textContent = 'กำลังบันทึก...';
-
 $('message').textContent = '';
 
 try{
@@ -495,13 +566,10 @@ $('trackForm').addEventListener('submit',async function(event){
 event.preventDefault();
 
 const issueId = $('trackIssueId').value.trim();
-
 const phone = $('trackPhone').value.trim();
 
 $('trackBtn').disabled = true;
-
 $('trackMessage').textContent = '';
-
 $('trackResult').style.display = 'none';
 
 try{
@@ -522,31 +590,22 @@ throw new Error(result.message);
 }
 
 $('resultId').textContent = result.issueId || '-';
-
 $('resultCategory').textContent = result.category || '-';
-
 $('resultDetail').textContent = result.detail || '-';
-
 $('resultStatus').textContent = result.status || '-';
-
 $('resultUnit').textContent =
 result.assignedUnit || 'ยังไม่ได้ระบุ';
-
 $('resultNote').textContent =
 result.staffNote || 'ไม่มีหมายเหตุ';
-
 $('resultUpdated').textContent = result.updatedAt || '-';
 
 $('trackResult').style.display = 'block';
-
 $('trackMessage').style.color = 'green';
-
 $('trackMessage').textContent = 'ค้นหาข้อมูลสำเร็จ';
 
 }catch(error){
 
 $('trackMessage').style.color = 'red';
-
 $('trackMessage').textContent = error.message;
 
 }finally{
@@ -566,7 +625,6 @@ $('adminLoginBtn').onclick = async()=>{
 $('adminLoginBtn').disabled = true;
 
 $('adminMessage').style.color = '#7135a5';
-
 $('adminMessage').textContent =
 'กำลังตรวจสอบบัญชี LINE...';
 
@@ -583,7 +641,6 @@ await loadAdmin(token);
 }catch(error){
 
 $('adminMessage').style.color = 'red';
-
 $('adminMessage').textContent = error.message;
 
 }finally{
@@ -604,9 +661,7 @@ $('adminMessage').textContent =
 'กำลังตรวจสอบสิทธิ์...';
 
 if(!token){
-
 token = await getAdminIdToken();
-
 }
 
 if(!token){
@@ -614,21 +669,15 @@ return;
 }
 
 const result = await postAPI({
-
 action:'adminList',
-
 idToken:token
-
 });
 
 if(!result.ok){
-
 throw new Error(result.message);
-
 }
 
 $('adminMessage').textContent = '';
-
 $('adminPanel').classList.remove('hidden');
 
 $('adminWelcome').textContent =
@@ -651,7 +700,6 @@ container.innerHTML = '';
 if(!issues || !issues.length){
 
 container.textContent = 'ยังไม่มีรายการแจ้งปัญหา';
-
 return;
 
 }
@@ -659,17 +707,12 @@ return;
 issues.forEach(issue=>{
 
 const card = document.createElement('div');
-
 card.className = 'admin-card';
 
-// เลขที่รับแจ้ง
 const title = document.createElement('h3');
-
 title.textContent = issue.issueId;
-
 card.appendChild(title);
 
-// ข้อมูลรายการ
 const info = document.createElement('p');
 
 info.textContent =
@@ -679,7 +722,6 @@ info.textContent =
 
 card.appendChild(info);
 
-// รายละเอียด
 const detail = document.createElement('p');
 
 detail.textContent =
@@ -688,11 +730,8 @@ detail.textContent =
 
 card.appendChild(detail);
 
-// สถานะ
 const statusLabel = document.createElement('label');
-
 statusLabel.textContent = 'สถานะ';
-
 card.appendChild(statusLabel);
 
 const status = document.createElement('select');
@@ -704,73 +743,50 @@ const status = document.createElement('select');
 ].forEach(value=>{
 
 const option = document.createElement('option');
-
 option.value = value;
-
 option.textContent = value;
-
 status.appendChild(option);
 
 });
 
 status.value = issue.status;
-
 card.appendChild(status);
 
-// หน่วยงานรับผิดชอบ
 const unitLabel = document.createElement('label');
-
 unitLabel.textContent = 'เลือกหน่วยงานที่รับผิดชอบ';
-
 card.appendChild(unitLabel);
 
 const unit = document.createElement('select');
 
 const empty = document.createElement('option');
-
 empty.value = '';
-
 empty.textContent = 'กรุณาเลือกหน่วยงานที่รับผิดชอบ';
-
 unit.appendChild(empty);
 
 (units || []).forEach(value=>{
 
 const option = document.createElement('option');
-
 option.value = value;
-
 option.textContent = value;
-
 unit.appendChild(option);
 
 });
 
-// แสดงหน่วยงานที่เคยบันทึกไว้ หรือรอให้แอดมินเลือกเอง
 unit.value = issue.assignedUnit || '';
-
 card.appendChild(unit);
 
-// หมายเหตุ
 const noteLabel = document.createElement('label');
-
 noteLabel.textContent = 'หมายเหตุ';
-
 card.appendChild(noteLabel);
 
 const note = document.createElement('textarea');
-
 note.value = issue.staffNote || '';
-
 card.appendChild(note);
 
-// ปุ่มบันทึก
 const save = document.createElement('button');
 
 save.type = 'button';
-
 save.className = 'action';
-
 save.textContent = 'บันทึกการเปลี่ยนแปลง';
 
 save.onclick = async()=>{
@@ -778,15 +794,12 @@ save.onclick = async()=>{
 if(!unit.value){
 
 alert('กรุณาเลือกหน่วยงานที่รับผิดชอบ');
-
 unit.focus();
-
 return;
 
 }
 
 save.disabled = true;
-
 save.textContent = 'กำลังบันทึก...';
 
 try{
@@ -800,26 +813,21 @@ return;
 const result = await postAPI({
 
 action:'adminUpdate',
-
 idToken:token,
-
 issueId:issue.issueId,
-
 status:status.value,
-
 assignedUnit:unit.value,
-
 staffNote:note.value
 
 });
 
 if(!result.ok){
-
 throw new Error(result.message);
-
 }
 
 alert('บันทึกข้อมูลเรียบร้อยแล้ว');
+
+$('reportContent').dataset.loaded = '';
 
 await loadAdmin();
 
@@ -830,7 +838,6 @@ alert(error.message);
 }finally{
 
 save.disabled = false;
-
 save.textContent = 'บันทึกการเปลี่ยนแปลง';
 
 }
@@ -838,7 +845,6 @@ save.textContent = 'บันทึกการเปลี่ยนแปลง
 };
 
 card.appendChild(save);
-
 container.appendChild(card);
 
 });
@@ -860,7 +866,6 @@ await loadAdmin();
 }catch(error){
 
 $('adminMessage').style.color = 'red';
-
 $('adminMessage').textContent = error.message;
 
 }finally{
@@ -870,6 +875,214 @@ $('refreshAdminBtn').disabled = false;
 }
 
 };
+
+// ------------------------------------
+// โหลดข้อมูลรายงานจาก Apps Script
+// ------------------------------------
+
+async function loadAdminReport(){
+
+const button = $('refreshReportBtn');
+
+button.disabled = true;
+
+$('reportMessage').style.color = '#7135a5';
+$('reportMessage').textContent = 'กำลังโหลดข้อมูลรายงาน...';
+
+try{
+
+const token = await getAdminIdToken();
+
+if(!token){
+return;
+}
+
+const result = await postAPI({
+
+action:'adminReport',
+idToken:token
+
+});
+
+if(!result.ok){
+throw new Error(result.message);
+}
+
+renderAdminReport(result);
+
+$('reportContent').dataset.loaded = 'true';
+
+$('reportMessage').style.color = 'green';
+$('reportMessage').textContent = 'โหลดรายงานสำเร็จ';
+
+}catch(error){
+
+$('reportMessage').style.color = 'red';
+$('reportMessage').textContent =
+'โหลดรายงานไม่สำเร็จ: '+error.message;
+
+$('reportContent').dataset.loaded = '';
+
+}finally{
+
+button.disabled = false;
+
+}
+
+}
+
+// ------------------------------------
+// สร้างแถวกราฟแท่งรายงาน
+// ------------------------------------
+
+function createReportRows(data,total){
+
+const container = document.createElement('div');
+
+const entries = Object.entries(data || {});
+
+if(!entries.length){
+
+container.textContent = 'ไม่มีข้อมูล';
+
+return container;
+
+}
+
+const maxValue = Math.max(
+1,
+...entries.map(item=>Number(item[1]) || 0)
+);
+
+entries.forEach(([name,value])=>{
+
+const number = Number(value) || 0;
+
+const row = document.createElement('div');
+row.className = 'report-row';
+
+const top = document.createElement('div');
+top.className = 'report-row-top';
+
+const label = document.createElement('span');
+label.textContent = name;
+
+const count = document.createElement('b');
+count.textContent =
+number+' รายการ';
+
+top.appendChild(label);
+top.appendChild(count);
+
+const background = document.createElement('div');
+background.className = 'bar-bg';
+
+const bar = document.createElement('div');
+bar.className = 'bar-fill';
+
+bar.style.width =
+(number / maxValue * 100)+'%';
+
+background.appendChild(bar);
+
+row.appendChild(top);
+row.appendChild(background);
+
+container.appendChild(row);
+
+});
+
+return container;
+
+}
+
+// ------------------------------------
+// แสดงผลรายงาน
+// ------------------------------------
+
+function renderAdminReport(data){
+
+const container = $('reportContent');
+container.innerHTML = '';
+
+const totalCard = document.createElement('div');
+totalCard.className = 'report-card';
+
+const totalTitle = document.createElement('h3');
+totalTitle.textContent = 'จำนวนเรื่องร้องเรียนทั้งหมด';
+
+const totalNumber = document.createElement('div');
+totalNumber.className = 'total-number';
+totalNumber.textContent = data.total || 0;
+
+const totalLabel = document.createElement('div');
+totalLabel.className = 'total-label';
+totalLabel.textContent = 'รายการ';
+
+totalCard.appendChild(totalTitle);
+totalCard.appendChild(totalNumber);
+totalCard.appendChild(totalLabel);
+
+container.appendChild(totalCard);
+
+// รายงานตามสถานะ
+const statusCard = document.createElement('div');
+statusCard.className = 'report-card';
+
+const statusTitle = document.createElement('h3');
+statusTitle.textContent = 'จำนวนเรื่องแยกตามสถานะ';
+
+statusCard.appendChild(statusTitle);
+statusCard.appendChild(
+createReportRows(data.statuses,data.total)
+);
+
+container.appendChild(statusCard);
+
+// รายงานตามประเภทปัญหา
+const categoryCard = document.createElement('div');
+categoryCard.className = 'report-card';
+
+const categoryTitle = document.createElement('h3');
+categoryTitle.textContent = 'จำนวนเรื่องแยกตามประเภทปัญหา';
+
+categoryCard.appendChild(categoryTitle);
+categoryCard.appendChild(
+createReportRows(data.categories,data.total)
+);
+
+container.appendChild(categoryCard);
+
+// รายงานตามหมู่บ้าน
+const villageCard = document.createElement('div');
+villageCard.className = 'report-card';
+
+const villageTitle = document.createElement('h3');
+villageTitle.textContent = 'จำนวนเรื่องแยกตามหมู่บ้าน';
+
+villageCard.appendChild(villageTitle);
+villageCard.appendChild(
+createReportRows(data.villages,data.total)
+);
+
+container.appendChild(villageCard);
+
+// วันที่ปรับปรุงข้อมูล
+const updated = document.createElement('div');
+updated.className = 'report-updated';
+
+updated.textContent =
+'ข้อมูลปรับปรุงล่าสุด: '+(data.updatedAt || '-');
+
+container.appendChild(updated);
+
+}
+
+// ------------------------------------
+// ปุ่มรีเฟรชรายงาน
+// ------------------------------------
+
+$('refreshReportBtn').onclick = loadAdminReport;
 
 // ------------------------------------
 // เริ่มต้นระบบ
