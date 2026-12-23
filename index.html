@@ -1,1 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบแจ้งปัญหาชุมชน - อบต.แสนตอ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Noto Sans Thai", "Sarabun", Arial, sans-serif;
+      background: #f5f0fc;
+      color: #302344;
+    }
+    .container {
+      max-width: 650px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px #ddd;
+    }
+    h2 { color: #7135a5; text-align: center; margin-bottom: 6px; }
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-top: 7px;
+      border: 1px solid #d9c8ed;
+      border-radius: 9px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    textarea { min-height: 100px; }
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #7135a5;
+      color: white;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.7; cursor: not-allowed; }
+    #lineStatus { text-align: center; font-size: 14px; color: #5b4b73; margin-bottom: 10px; }
+    #message { margin-top: 15px; text-align: center; font-weight: bold; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>ระบบแจ้งปัญหาชุมชน</h2>
+    <p style="text-align:center; margin-top:0;">องค์การบริหารส่วนตำบลแสนตอ</p>
+    <div id="lineStatus">กำลังเชื่อมต่อ LINE...</div>
 
+    <form id="issueForm">
+      <label>ชื่อผู้แจ้ง</label>
+      <input name="reporter_name" required>
+
+      <label>เบอร์โทรศัพท์</label>
+      <input name="phone" type="tel" required>
+
+      <label>ประเภทปัญหา</label>
+      <select name="category" id="category" required>
+        <option value="">กำลังโหลดข้อมูล...</option>
+      </select>
+
+      <label>รายละเอียดปัญหา</label>
+      <textarea name="detail" required></textarea>
+
+      <label>หมู่บ้าน</label>
+      <input name="village" required>
+
+      <label>สถานที่เกิดปัญหา</label>
+      <textarea name="location_text" required></textarea>
+
+      <button type="submit" id="submitBtn" disabled>กำลังเชื่อมต่อ LINE...</button>
+    </form>
+
+    <div id="message"></div>
+  </div>
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+    const LIFF_ID = '2013390314-0QRpn2oa';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw5hVU0sLmscubEh7lXodzTv_CH2uDsLea4puFCBPCfAkjG3Z0kLe4gd3iyLxBBuWVlqQ/exec';
+
+    const categorySelect = document.getElementById('category');
+    const issueForm = document.getElementById('issueForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const messageEl = document.getElementById('message');
+    const lineStatusEl = document.getElementById('lineStatus');
+
+    let lineUserId = '';
+    let lineDisplayName = '';
+    let linePictureUrl = '';
+
+    async function initLIFF() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        lineUserId = profile.userId || '';
+        lineDisplayName = profile.displayName || '';
+        linePictureUrl = profile.pictureUrl || '';
+        lineStatusEl.textContent = 'เชื่อมต่อ LINE แล้ว: ' + lineDisplayName;
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'ส่งข้อมูลแจ้งปัญหา';
+      } catch (err) {
+        console.error(err);
+        lineStatusEl.textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ (ส่งแบบไม่ผูก LINE ได้)';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'ส่งข้อมูลแจ้งปัญหา (ไม่ผูก LINE)';
+      }
+    }
+
+    async function loadCategories() {
+      try {
+        const res = await fetch(API_URL + '?action=categories');
+        const data = await res.json();
+        const list = Array.isArray(data.categories) ? data.categories : [];
+        categorySelect.innerHTML = '<option value="">เลือกประเภทปัญหา</option>';
+        list.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          categorySelect.appendChild(opt);
+        });
+      } catch (err) {
+        categorySelect.innerHTML = '<option value="">โหลดข้อมูลไม่สำเร็จ</option>';
+      }
+    }
+
+    issueForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังบันทึก...';
+      messageEl.textContent = '';
+
+      const raw = Object.fromEntries(new FormData(issueForm).entries());
+      const payload = {
+        reporter_name: String(raw.reporter_name || '').trim(),
+        phone: String(raw.phone || '').trim(),
+        category: String(raw.category || '').trim(),
+        detail: String(raw.detail || '').trim(),
+        village: String(raw.village || '').trim(),
+        location_text: String(raw.location_text || '').trim(),
+        line_user_id: lineUserId,
+        line_display_name: lineDisplayName,
+        line_picture_url: linePictureUrl
+      };
+
+      try {
+        // ใช้ text/plain เพื่อลดปัญหา CORS preflight กับ Apps Script
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!result.ok) throw new Error(result.message || 'บันทึกไม่สำเร็จ');
+
+        messageEl.style.color = 'green';
+        messageEl.textContent = result.message + ' เลขที่รับแจ้ง: ' + result.issueId;
+        issueForm.reset();
+      } catch (err) {
+        messageEl.style.color = 'red';
+        messageEl.textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = lineUserId ? 'ส่งข้อมูลแจ้งปัญหา' : 'ส่งข้อมูลแจ้งปัญหา (ไม่ผูก LINE)';
+      }
+    });
+
+    initLIFF();
+    loadCategories();
+  </script>
+</body>
+</html>
